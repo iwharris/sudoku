@@ -23,6 +23,8 @@ npm run format          # format with prettier
 
 Jest enforces 80% coverage in each package.
 
+The bundled puzzles in `packages/core/src/puzzles.ts` are generated. To rebuild them after changing the generator or the grading, run `npm run puzzles -w @sudoku/core`.
+
 ## Deployment
 
 Pushes to `master` that pass CI are published to GitHub Pages at <https://iwharris.github.io/sudoku/>. The repository's Pages source must be set to "GitHub Actions".

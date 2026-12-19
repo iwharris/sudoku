@@ -26,3 +26,6 @@ export { applyMove, type CellDigit, type Move } from './moves';
 export type { SavedGame } from './save';
 export { createSession, restoreSession, type GameSession, type GameState } from './session';
 export { countSolutions, hasUniqueSolution, solve } from './solver';
+export { DIFFICULTIES, gradePuzzle, type Difficulty } from './grade';
+export { applyStep, nextStep, solveSteps } from './steps';
+export type { Evidence, Step, TechniqueId } from './techniques/step';

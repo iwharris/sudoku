@@ -6,11 +6,16 @@
     "type": "module",
     "sideEffects": false,
     "exports": {
-        ".": "./src/index.ts"
+        ".": "./src/index.ts",
+        "./puzzles": "./src/puzzles.ts"
     },
     "scripts": {
+        "puzzles": "tsx scripts/build-puzzles.ts",
         "test": "jest",
         "test:coverage": "jest --coverage",
         "typecheck": "tsc -p tsconfig.json && tsc -p tsconfig.test.json"
+    },
+    "devDependencies": {
+        "tsx": "^4.23.16"
     }
 }
