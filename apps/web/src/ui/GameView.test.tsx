@@ -37,7 +37,9 @@ describe('board', () => {
         expect(getCell(1, 1)).toHaveAttribute('aria-selected', 'true');
 
         await user.tab();
-        expect(screen.getByRole('button', { name: 'Erase' })).toHaveFocus();
+        expect(screen.getByRole('grid')).not.toContainElement(
+            document.activeElement as HTMLElement
+        );
     });
 });
 
@@ -143,5 +145,93 @@ describe('conflicts', () => {
         await user.keyboard('1');
 
         expect(getCell(1, 3)).toHaveAttribute('aria-invalid', 'false');
+    });
+});
+
+describe('notes', () => {
+    const notes = () => screen.getByRole('button', { name: 'Notes' });
+
+    it('toggles notes in the selected cell while notes mode is on', async () => {
+        const user = userEvent.setup();
+        await user.click(getCell(1, 3));
+
+        await user.click(notes());
+        expect(notes()).toHaveAttribute('aria-pressed', 'true');
+        await user.click(getDigitKey(4));
+        await user.click(getDigitKey(1));
+        expect(getCell(1, 3)).toHaveAccessibleName('Row 1, column 3: empty, notes 1, 4');
+
+        await user.click(getDigitKey(4));
+        expect(getCell(1, 3)).toHaveAccessibleName('Row 1, column 3: empty, notes 1');
+
+        await user.click(notes());
+        await user.click(getDigitKey(4));
+        expect(getCell(1, 3)).toHaveAccessibleName('Row 1, column 3: 4');
+    });
+
+    it('is switched by the N key', async () => {
+        const user = userEvent.setup();
+        await user.click(getCell(1, 3));
+
+        await user.keyboard('n4');
+        expect(getCell(1, 3)).toHaveAccessibleName('Row 1, column 3: empty, notes 4');
+        await user.keyboard('N4');
+        expect(getCell(1, 3)).toHaveAccessibleName('Row 1, column 3: 4');
+    });
+
+    it('erases all notes in a cell as one move', async () => {
+        const user = userEvent.setup();
+        await user.click(getCell(1, 3));
+        await user.keyboard('n124{Backspace}');
+        expect(getCell(1, 3)).toHaveAccessibleName('Row 1, column 3: empty');
+
+        await user.click(screen.getByRole('button', { name: 'Undo' }));
+        expect(getCell(1, 3)).toHaveAccessibleName('Row 1, column 3: empty, notes 1, 2, 4');
+    });
+});
+
+describe('undo and redo', () => {
+    const undo = () => screen.getByRole('button', { name: 'Undo' });
+    const redo = () => screen.getByRole('button', { name: 'Redo' });
+
+    it('is available only when there is something to undo or redo', async () => {
+        const user = userEvent.setup();
+        expect(undo()).toBeDisabled();
+        expect(redo()).toBeDisabled();
+
+        await user.click(getCell(1, 3));
+        await user.click(getDigitKey(4));
+        expect(undo()).toBeEnabled();
+
+        await user.click(undo());
+        expect(getCell(1, 3)).toHaveAccessibleName('Row 1, column 3: empty');
+        expect(undo()).toBeDisabled();
+
+        await user.click(redo());
+        expect(getCell(1, 3)).toHaveTextContent('4');
+        expect(redo()).toBeDisabled();
+    });
+
+    it('restores the notes that a digit removed', async () => {
+        const user = userEvent.setup();
+        await user.click(getCell(1, 4));
+        await user.keyboard('n2n{ArrowLeft}2');
+        expect(getCell(1, 4)).toHaveAccessibleName('Row 1, column 4: empty');
+
+        await user.click(undo());
+
+        expect(getCell(1, 3)).toHaveAccessibleName('Row 1, column 3: empty');
+        expect(getCell(1, 4)).toHaveAccessibleName('Row 1, column 4: empty, notes 2');
+    });
+
+    it.each(['Control', 'Meta'])('works with %s+Z and Shift', async (modifier) => {
+        const user = userEvent.setup();
+        await user.click(getCell(1, 3));
+        await user.keyboard('4');
+
+        await user.keyboard(`{${modifier}>}z{/${modifier}}`);
+        expect(getCell(1, 3)).toHaveAccessibleName('Row 1, column 3: empty');
+        await user.keyboard(`{${modifier}>}{Shift>}Z{/Shift}{/${modifier}}`);
+        expect(getCell(1, 3)).toHaveTextContent('4');
     });
 });

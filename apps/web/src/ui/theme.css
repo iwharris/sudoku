@@ -1,4 +1,5 @@
-/* A printed puzzle page: black ink for the givens, blue pen for the player. */
+/* A printed puzzle page: black ink for the givens, blue pen for the player's digits,
+   grey pencil for their notes. */
 :root {
     color-scheme: light;
 
@@ -7,6 +8,7 @@
     --ink: #17212b;
     --rule: #a9b5bf;
     --pen: #1d4ed8;
+    --pencil: #4d5964;
     --highlighter: #ffe45c;
     --error: #b5122b;
     --error-paper: #ffe1e4;
@@ -43,6 +45,10 @@ button {
     /* Fast taps on the digit pad must not zoom the page. */
     touch-action: manipulation;
     -webkit-tap-highlight-color: transparent;
+}
+
+:disabled {
+    cursor: default;
 }
 
 :focus-visible {

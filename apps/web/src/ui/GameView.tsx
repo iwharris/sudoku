@@ -18,7 +18,7 @@ export function GameView({ session }: { session: GameSession }) {
             </div>
             <div className={styles.controls}>
                 <Toolbar game={game} />
-                <DigitPad onDigit={game.enterDigit} />
+                <DigitPad notes={game.notesMode} onDigit={game.enterDigit} />
             </div>
         </main>
     );

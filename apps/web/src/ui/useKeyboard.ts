@@ -13,8 +13,12 @@ const ARROWS: Partial<Record<string, Direction>> = {
 /** Listens on the window, so keys work before anything has focus and after using a button. */
 export function useKeyboard(game: Game) {
     const onKeyDown = useEffectEvent((event: KeyboardEvent) => {
-        if (event.ctrlKey || event.metaKey || event.altKey) return;
-        if (handleKey(game, event.key)) event.preventDefault();
+        if (event.altKey) return;
+        const handled =
+            event.ctrlKey || event.metaKey
+                ? handleShortcut(game, event)
+                : handleKey(game, event.key);
+        if (handled) event.preventDefault();
     });
 
     useEffect(() => {
@@ -23,12 +27,20 @@ export function useKeyboard(game: Game) {
     }, []);
 }
 
+function handleShortcut(game: Game, { key, shiftKey }: KeyboardEvent): boolean {
+    if (key.toLowerCase() !== 'z') return false;
+    if (shiftKey) game.redo();
+    else game.undo();
+    return true;
+}
+
 function handleKey(game: Game, key: string): boolean {
     const direction = ARROWS[key];
     const digit = Number(key);
     if (direction) game.moveSelection(direction);
     else if (isDigit(digit)) game.enterDigit(digit);
     else if (key === 'Backspace' || key === 'Delete') game.erase();
+    else if (key === 'n' || key === 'N') game.toggleNotesMode();
     else return false;
     return true;
 }
