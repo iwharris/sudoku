@@ -1,1 +1,24 @@
+export { createBoard, isGiven, type Board, type CellIndex, type Values } from './board';
+export {
+    ALL_CANDIDATES,
+    computeCandidates,
+    digitsIn,
+    hasCandidate,
+    maskOf,
+    type CandidateMask,
+} from './candidates';
 export { DIGITS, isDigit, type Digit } from './digits';
+export { formatValues, parseBoard, parseValues } from './format';
+export {
+    BOXES,
+    CELL_COUNT,
+    CELLS,
+    COLUMNS,
+    HOUSES,
+    HOUSES_OF,
+    PEERS,
+    ROWS,
+    type House,
+    type HouseType,
+} from './houses';
+export { findConflicts, isSolved } from './rules';
