@@ -1,0 +1,51 @@
+/* A printed puzzle page: black ink for the givens, blue pen for the player. */
+:root {
+    color-scheme: light;
+
+    --page: #e9eef2;
+    --paper: #ffffff;
+    --ink: #17212b;
+    --rule: #a9b5bf;
+    --pen: #1d4ed8;
+    --highlighter: #ffe45c;
+    --error: #b5122b;
+    --error-paper: #ffe1e4;
+    --key: #ffffff;
+    --key-pressed: #d3dde5;
+    --focus: #1d4ed8;
+}
+
+*,
+*::before,
+*::after {
+    box-sizing: border-box;
+}
+
+body {
+    margin: 0;
+    background: var(--page);
+    color: var(--ink);
+    font-family:
+        system-ui,
+        -apple-system,
+        'Segoe UI',
+        Roboto,
+        sans-serif;
+    font-variant-numeric: lining-nums tabular-nums;
+    -webkit-text-size-adjust: 100%;
+}
+
+button {
+    border: 0;
+    color: inherit;
+    font: inherit;
+    cursor: pointer;
+    /* Fast taps on the digit pad must not zoom the page. */
+    touch-action: manipulation;
+    -webkit-tap-highlight-color: transparent;
+}
+
+:focus-visible {
+    outline: 3px solid var(--focus);
+    outline-offset: 2px;
+}

@@ -1,0 +1,67 @@
+.board {
+    display: grid;
+    grid-template-rows: repeat(9, 1fr);
+    aspect-ratio: 1;
+    border: 2px solid var(--ink);
+    background: var(--paper);
+    container-type: inline-size;
+    user-select: none;
+    -webkit-user-select: none;
+}
+
+.row {
+    display: grid;
+    grid-template-columns: repeat(9, 1fr);
+    border-bottom: 1px solid var(--rule);
+}
+
+.row:nth-child(3n) {
+    border-bottom: 2px solid var(--ink);
+}
+
+.row:last-child {
+    border-bottom: 0;
+}
+
+.cell {
+    display: grid;
+    place-items: center;
+    min-width: 0;
+    border-right: 1px solid var(--rule);
+    color: var(--pen);
+    font-size: 6.6cqw;
+    line-height: 1;
+    cursor: pointer;
+    touch-action: manipulation;
+    -webkit-tap-highlight-color: transparent;
+}
+
+.cell:nth-child(3n) {
+    border-right: 2px solid var(--ink);
+}
+
+.cell:last-child {
+    border-right: 0;
+}
+
+.cell[aria-readonly='true'] {
+    color: var(--ink);
+    font-weight: 700;
+}
+
+/* The underline keeps conflicts visible without relying on colour. */
+.cell[aria-invalid='true'] {
+    background: var(--error-paper);
+    color: var(--error);
+    text-decoration: underline;
+    text-decoration-thickness: 0.08em;
+    text-underline-offset: 0.12em;
+}
+
+.cell[aria-selected='true'] {
+    background: var(--highlighter);
+}
+
+.cell:focus-visible {
+    outline-offset: -3px;
+}

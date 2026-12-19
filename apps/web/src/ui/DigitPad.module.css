@@ -1,0 +1,30 @@
+.pad {
+    display: grid;
+    grid-template-columns: repeat(9, 1fr);
+    gap: 0.25rem;
+}
+
+.key {
+    min-width: 0;
+    height: 3.5rem;
+    padding: 0;
+    border-radius: 0.375rem;
+    background: var(--key);
+    color: var(--pen);
+    font-size: 1.625rem;
+}
+
+.key:active {
+    background: var(--key-pressed);
+}
+
+@media (min-aspect-ratio: 1/1) {
+    .pad {
+        grid-template-columns: repeat(3, 1fr);
+        gap: 0.5rem;
+    }
+
+    .key {
+        height: clamp(2.75rem, 12dvh, 4.5rem);
+    }
+}
