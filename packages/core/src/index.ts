@@ -22,3 +22,6 @@ export {
     type HouseType,
 } from './houses';
 export { findConflicts, isSolved } from './rules';
+export { applyMove, type CellDigit, type Move } from './moves';
+export type { SavedGame } from './save';
+export { createSession, restoreSession, type GameSession, type GameState } from './session';
