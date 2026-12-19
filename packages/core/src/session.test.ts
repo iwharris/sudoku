@@ -1,7 +1,8 @@
 import { describe, expect, it, jest } from '@jest/globals';
 import { digitsIn } from './candidates';
 import type { Digit } from './digits';
-import { parseValues } from './format';
+import { parseBoard, parseValues } from './format';
+import type { SavedBoard } from './save';
 import { createSession, restoreSession, type GameSession } from './session';
 import { PUZZLE, SOLUTION } from './testing/fixtures';
 import { randomMove, seededRandom } from './testing/random';
@@ -101,17 +102,18 @@ describe('undo and redo', () => {
         session.dispatch({ type: 'setValue', cell: 2, digit: 1 });
 
         expect(session.getSnapshot().canRedo).toBe(false);
+        expect(session.getSnapshot().board.values[2]).toBe(1);
     });
 
     it.each([1, 2, 3, 4, 5])('returns to the first board after random moves (seed %i)', (seed) => {
         const session = newSession();
-        const start = session.getSnapshot().board;
         const random = seededRandom(seed);
         for (let i = 0; i < 200; i++) session.dispatch(randomMove(random));
 
         while (session.getSnapshot().canUndo) session.undo();
 
-        expect(session.getSnapshot().board).toEqual(start);
+        // Not the session's own first board, which would pass even if a move had changed it.
+        expect(session.getSnapshot().board).toEqual(parseBoard(PUZZLE));
     });
 });
 
@@ -144,6 +146,16 @@ describe('serialize and restoreSession', () => {
         return throughJson(session);
     }
 
+    function withBoard(damage: object) {
+        const saved = savedGame();
+        return { ...saved, board: { ...saved.board, ...damage } };
+    }
+
+    /** Puts a digit in cell 2, which the moves leave empty and without notes. */
+    function withWrongValue({ values, candidates }: SavedBoard): SavedBoard {
+        return { values: `${values.slice(0, 2)}4${values.slice(3)}`, candidates };
+    }
+
     it.each([
         ['another version', { version: 99 }],
         ['an unknown move', { moves: [{ type: 'teleport' }] }],
@@ -154,17 +166,37 @@ describe('serialize and restoreSession', () => {
         ['an elimination with no targets', { moves: [{ type: 'eliminate' }] }],
         ['no moves', { moves: undefined }],
         ['a position past the end', { position: 6 }],
+        ['a negative position', { position: -1 }],
         ['a position that does not match the board', { position: 1 }],
+        ['values that the moves do not lead to', { board: withWrongValue(savedGame().board) }],
+        ['no starting board', { start: undefined }],
     ])('keeps the board but not the history when it has %s', (_, damage) => {
-        const saved = savedGame();
-        const restored = restoreSession({ ...saved, ...damage })!;
+        const saved = { ...savedGame(), ...damage };
+        const restored = restoreSession(saved)!;
 
-        expect(restored.serialize()).toMatchObject({
-            givens: saved.givens,
-            values: saved.values,
-            candidates: saved.candidates,
-        });
+        expect(restored.serialize()).toMatchObject({ givens: saved.givens, board: saved.board });
         expect(restored.getSnapshot()).toMatchObject({ canUndo: false, canRedo: false });
+    });
+
+    it('keeps the new history of a game that lost its old one', () => {
+        const session = restoreSession({ ...savedGame(), moves: undefined })!;
+        const start = session.getSnapshot().board;
+        session.dispatch({ type: 'setValue', cell: 2, digit: 1 });
+
+        const restored = restoreSession(throughJson(session))!;
+        expect(restored.getSnapshot().board.values[2]).toBe(1);
+        restored.undo();
+        expect(restored.getSnapshot().board).toEqual(start);
+        expect(restored.getSnapshot().canUndo).toBe(false);
+    });
+
+    it('drops notes on filled cells', () => {
+        const saved = savedGame();
+        saved.board.candidates[0] = 5;
+
+        const { board, canUndo } = restoreSession(saved)!.getSnapshot();
+        expect(board.candidates[0]).toBe(0);
+        expect(canUndo).toBe(true);
     });
 
     it.each([
@@ -172,10 +204,12 @@ describe('serialize and restoreSession', () => {
         ['null', () => null],
         ['missing givens', () => ({ ...savedGame(), givens: undefined })],
         ['unreadable givens', () => ({ ...savedGame(), givens: 'x'.repeat(81) })],
-        ['values that contradict the givens', () => ({ ...savedGame(), values: '.'.repeat(81) })],
-        ['missing notes', () => ({ ...savedGame(), candidates: undefined })],
-        ['notes for too few cells', () => ({ ...savedGame(), candidates: [0] })],
-        ['notes out of range', () => ({ ...savedGame(), candidates: Array(81).fill(512) })],
+        ['missing its board', () => ({ ...savedGame(), board: undefined })],
+        ['missing values', () => withBoard({ values: undefined })],
+        ['values that contradict the givens', () => withBoard({ values: '.'.repeat(81) })],
+        ['missing notes', () => withBoard({ candidates: undefined })],
+        ['notes for too few cells', () => withBoard({ candidates: [0] })],
+        ['notes out of range', () => withBoard({ candidates: Array(81).fill(512) })],
     ])('returns null when the saved game is %s', (_, saved) => {
         expect(restoreSession(saved())).toBeNull();
     });

@@ -4,6 +4,7 @@ import { computeCandidates, digitsIn, maskOf } from './candidates';
 import { parseBoard } from './format';
 import { applyMove, type Move } from './moves';
 import { PUZZLE } from './testing/fixtures';
+import { randomMove, seededRandom } from './testing/random';
 
 const GIVEN = 0; // holds 5
 const EMPTY = 2;
@@ -16,6 +17,19 @@ function play(...moves: Move[]): Board {
 function notes(board: Board, cell: number) {
     return digitsIn(board.candidates[cell]);
 }
+
+describe('applyMove', () => {
+    it.each([1, 2, 3, 4, 5])('never changes the board it is given (seed %i)', (seed) => {
+        const random = seededRandom(seed);
+        let board = play();
+        for (let i = 0; i < 200; i++) {
+            const before = structuredClone(board);
+            const after = applyMove(board, randomMove(random));
+            expect(board).toEqual(before);
+            board = after;
+        }
+    });
+});
 
 describe('setValue', () => {
     it('fills a cell and leaves the original board alone', () => {
@@ -66,6 +80,17 @@ describe('clearValue', () => {
         );
 
         expect(board.values[EMPTY]).toBe(0);
+    });
+
+    it('leaves notes alone', () => {
+        const board = play(
+            { type: 'toggleCandidate', cell: PEER, digit: 6 },
+            { type: 'setValue', cell: EMPTY, digit: 4 },
+            { type: 'clearValue', cell: EMPTY }
+        );
+
+        expect(notes(board, PEER)).toEqual([6]);
+        expect(notes(board, EMPTY)).toEqual([]);
     });
 });
 
@@ -122,6 +147,10 @@ describe('moves that change nothing', () => {
         ['clearing an empty cell', { type: 'clearValue', cell: PEER }],
         ['eliminating an absent note', { type: 'eliminate', targets: [{ cell: PEER, digit: 5 }] }],
         ['filling notes twice', { type: 'fillCandidates' }],
+        ['setting a cell off the board', { type: 'setValue', cell: 81, digit: 1 }],
+        ['clearing a cell off the board', { type: 'clearValue', cell: 81 }],
+        ['a note off the board', { type: 'toggleCandidate', cell: 81, digit: 1 }],
+        ['eliminating off the board', { type: 'eliminate', targets: [{ cell: 81, digit: 1 }] }],
     ])('returns the same board for %s', (_, move) => {
         expect(applyMove(filled, move)).toBe(filled);
     });

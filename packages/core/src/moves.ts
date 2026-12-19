@@ -17,7 +17,7 @@ export type Move =
 
 /**
  * Returns the board after a move, or the same board object if the move changes nothing.
- * Moves that would change a given change nothing.
+ * Moves on a given, or on a cell that is off the board, change nothing.
  */
 export function applyMove(board: Board, move: Move): Board {
     switch (move.type) {
@@ -64,7 +64,9 @@ function toggleCandidate(board: Board, cell: CellIndex, digit: Digit): Board {
 
 function eliminate(board: Board, targets: readonly CellDigit[]): Board {
     const candidates = [...board.candidates];
-    for (const { cell, digit } of targets) candidates[cell] &= ~maskOf(digit);
+    for (const { cell, digit } of targets) {
+        if (board.values[cell] === 0) candidates[cell] &= ~maskOf(digit);
+    }
     return withCandidates(board, candidates);
 }
 
