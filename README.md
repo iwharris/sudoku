@@ -27,6 +27,10 @@ Jest enforces 80% coverage in each package.
 
 Pushes to `master` that pass CI are published to GitHub Pages at <https://iwharris.github.io/sudoku/>. The repository's Pages source must be set to "GitHub Actions".
 
+## Pull request previews
+
+Each push to a pull request builds the app as a single HTML file and links it from the pull request as "View deployment". You need to be signed in to GitHub to open it, and it expires after 7 days.
+
 ## License
 
 [MIT](LICENSE)
