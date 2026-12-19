@@ -1,25 +1,73 @@
-import type { GameSession } from '@sudoku/core';
+import type { Difficulty } from '@sudoku/core';
+import { useState } from 'react';
+import type { ActiveGame } from '../game/useCurrentGame';
 import { useGame } from '../game/useGame';
 import { Board } from './Board';
+import { Dialog } from './Dialog';
+import { DIFFICULTY_NAMES, DifficultyPicker } from './DifficultyPicker';
 import { DigitPad } from './DigitPad';
 import styles from './GameView.module.css';
 import { Toolbar } from './Toolbar';
 import { useKeyboard } from './useKeyboard';
 
-export function GameView({ session }: { session: GameSession }) {
+interface GameViewProps {
+    game: ActiveGame;
+    saveFailed: boolean;
+    onStart: (difficulty: Difficulty) => void;
+}
+
+export function GameView({ game: { difficulty, session }, saveFailed, onStart }: GameViewProps) {
     const game = useGame(session);
-    useKeyboard(game);
+    const [choosing, setChoosing] = useState(false);
+    const [winSeen, setWinSeen] = useState(false);
+    const solved = game.status === 'solved';
+    useKeyboard(game, !choosing && !solved);
 
     return (
         <main className={styles.layout}>
-            <h1 className={styles.title}>Sudoku</h1>
+            <header className={styles.header}>
+                <h1 className={styles.title}>Sudoku</h1>
+                <span>{DIFFICULTY_NAMES[difficulty]}</span>
+                <button type="button" className={styles.new} onClick={() => setChoosing(true)}>
+                    New game
+                </button>
+            </header>
             <div className={styles.board}>
                 <Board game={game} />
             </div>
-            <div className={styles.controls}>
+            <fieldset disabled={solved} className={styles.controls}>
                 <Toolbar game={game} />
                 <DigitPad notes={game.notesMode} onDigit={game.enterDigit} />
-            </div>
+            </fieldset>
+            {saveFailed && (
+                <p role="status" className={styles.warning}>
+                    This browser isn’t saving your progress. Closing the page will lose this game.
+                </p>
+            )}
+            {choosing && (
+                <Dialog
+                    title="New game"
+                    closeLabel={solved ? 'Cancel' : 'Keep playing'}
+                    onClose={() => setChoosing(false)}
+                >
+                    <p>
+                        {solved
+                            ? 'Choose a difficulty.'
+                            : 'Choose a difficulty. This replaces your current game.'}
+                    </p>
+                    <DifficultyPicker onPick={onStart} />
+                </Dialog>
+            )}
+            {solved && !winSeen && (
+                <Dialog
+                    title="Solved"
+                    closeLabel="Look at the board"
+                    onClose={() => setWinSeen(true)}
+                >
+                    <p>That’s the whole puzzle. Choose a difficulty to play another.</p>
+                    <DifficultyPicker onPick={onStart} />
+                </Dialog>
+            )}
         </main>
     );
 }

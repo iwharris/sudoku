@@ -11,9 +11,9 @@ const ARROWS: Partial<Record<string, Direction>> = {
 };
 
 /** Listens on the window, so keys work before anything has focus and after using a button. */
-export function useKeyboard(game: Game) {
+export function useKeyboard(game: Game, enabled: boolean) {
     const onKeyDown = useEffectEvent((event: KeyboardEvent) => {
-        if (event.altKey) return;
+        if (!enabled || event.altKey) return;
         const handled =
             event.ctrlKey || event.metaKey
                 ? handleShortcut(game, event)
