@@ -43,15 +43,14 @@ describe.each(DIFFICULTIES)('%s puzzles', (difficulty) => {
         const random = seededRandom(1);
         for (const text of puzzles) {
             const session = createSession(parseValues(text));
-            const start = session.getSnapshot().board;
             for (let i = 0; i < 30; i++) session.dispatch(randomMove(random));
-            solve(start.values)!.forEach((digit, cell) =>
+            solve(parseValues(text))!.forEach((digit, cell) =>
                 session.dispatch({ type: 'setValue', cell, digit: digit as Digit })
             );
             expect(session.getSnapshot().status).toBe('solved');
 
             while (session.getSnapshot().canUndo) session.undo();
-            expect(session.getSnapshot().board).toEqual(start);
+            expect(session.getSnapshot().board).toEqual(parseBoard(text));
         }
     });
 });
