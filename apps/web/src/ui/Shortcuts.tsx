@@ -1,6 +1,6 @@
 import { Fragment } from 'react';
 import { Dialog } from './Dialog';
-import styles from './ShortcutsDialog.module.css';
+import styles from './Shortcuts.module.css';
 
 /** Each entry is an action and the key combinations that do it. Keep in step with useKeyboard. */
 const SHORTCUTS: readonly (readonly [action: string, keys: readonly string[]])[] = [
@@ -18,21 +18,27 @@ const SHORTCUTS: readonly (readonly [action: string, keys: readonly string[]])[]
 export function ShortcutsDialog({ onClose }: { onClose: () => void }) {
     return (
         <Dialog title="Keyboard shortcuts" closeLabel="Done" onClose={onClose}>
-            <dl className={styles.list}>
-                {SHORTCUTS.map(([action, keys]) => (
-                    <div key={action} className={styles.shortcut}>
-                        <dt>{action}</dt>
-                        <dd className={styles.keys}>
-                            {keys.map((combination, index) => (
-                                <Fragment key={combination}>
-                                    {index > 0 && ' or '}
-                                    <kbd className={styles.key}>{combination}</kbd>
-                                </Fragment>
-                            ))}
-                        </dd>
-                    </div>
-                ))}
-            </dl>
+            <ShortcutList />
         </Dialog>
+    );
+}
+
+export function ShortcutList() {
+    return (
+        <dl className={styles.list}>
+            {SHORTCUTS.map(([action, keys]) => (
+                <div key={action} className={styles.shortcut}>
+                    <dt>{action}</dt>
+                    <dd className={styles.keys}>
+                        {keys.map((combination, index) => (
+                            <Fragment key={combination}>
+                                {index > 0 && ' or '}
+                                <kbd className={styles.key}>{combination}</kbd>
+                            </Fragment>
+                        ))}
+                    </dd>
+                </div>
+            ))}
+        </dl>
     );
 }

@@ -17,7 +17,7 @@ interface KeyboardOptions {
 
 /**
  * Listens on the window, so keys work before anything has focus and after using a button.
- * ShortcutsDialog lists these keys for the player.
+ * Shortcuts.tsx lists these keys for the player.
  */
 export function useKeyboard(game: Game, { enabled, onShowShortcuts }: KeyboardOptions) {
     const onKeyDown = useEffectEvent((event: KeyboardEvent) => {

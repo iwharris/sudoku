@@ -58,6 +58,16 @@ describe('SettingsDialog', () => {
         expect(onChange).toHaveBeenCalledWith({ autoNotes: !autoNotes });
     });
 
+    it('lists the keyboard shortcuts in a section that starts collapsed', async () => {
+        openDialog();
+        expect(screen.getByText('Toggle a note')).not.toBeVisible();
+
+        await userEvent.setup().click(screen.getByText('Keyboard shortcuts'));
+
+        expect(screen.getByText('Toggle a note')).toBeVisible();
+        expect(screen.getByText('Shift+1–9')).toBeVisible();
+    });
+
     it('closes with Done', async () => {
         const { onClose } = openDialog();
 

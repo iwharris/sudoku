@@ -9,7 +9,7 @@ import { DIFFICULTY_NAMES, DifficultyPicker } from './DifficultyPicker';
 import { DigitPad } from './DigitPad';
 import styles from './GameView.module.css';
 import { SettingsButton, SettingsDialog } from './Settings';
-import { ShortcutsDialog } from './ShortcutsDialog';
+import { ShortcutsDialog } from './Shortcuts';
 import { Toolbar } from './Toolbar';
 import { useKeyboard } from './useKeyboard';
 
