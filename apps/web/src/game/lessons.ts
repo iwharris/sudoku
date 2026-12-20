@@ -198,40 +198,34 @@ function hiddenSingle(board: Board, step: Step): Frame[] {
     const empty = house.cells.filter((cell) => board.values[cell] === 0);
 
     const marks = new Map<CellIndex, Mark>(house.cells.map((cell) => [cell, 'house']));
-    const frames: Frame[] = [
-        {
-            text: `Where can the ${digit} go in ${name}? It needs one, and ${empty.length} of its cells are empty.`,
-            marks: new Map(marks),
-            arrows: [],
-            placed: [],
-            struck: [],
-            gone: [],
-        },
+    const frames = [
+        frame(
+            `Where can the ${digit} go in ${name}? It needs one, and ${empty.length} of its cells are empty.`,
+            marks
+        ),
     ];
 
     for (const { blocker, source, cells } of blockers(board, house, digit, answer)) {
         for (const cell of cells) marks.set(cell, 'ruledOut');
         marks.set(source, 'source');
         const where = describeHouse(blocker);
-        frames.push({
-            text: `There’s a ${digit} in ${where} already, so ${where} can’t have another. That rules out ${count(cells.length)} in ${name}.`,
-            marks: new Map(marks),
-            arrows: arrowsFrom(source, blocker, cells),
-            placed: [],
-            struck: [],
-            gone: [],
-        });
+        frames.push(
+            frame(
+                `There’s a ${digit} in ${where} already, so ${where} can’t have another. That rules out ${count(cells.length)} in ${name}.`,
+                marks,
+                { arrows: arrowsFrom(source, blocker, cells) }
+            )
+        );
     }
 
     marks.set(answer, 'answer');
-    frames.push({
-        text: `That leaves ${describeCell(answer)} as the only place for the ${digit} in ${name}. Other digits may fit there too, but this is where the ${digit} has to go.`,
-        marks,
-        arrows: [],
-        placed: [placement],
-        struck: [],
-        gone: [],
-    });
+    frames.push(
+        frame(
+            `That leaves ${describeCell(answer)} as the only place for the ${digit} in ${name}. Other digits may fit there too, but this is where the ${digit} has to go.`,
+            marks,
+            { placed: [placement] }
+        )
+    );
     return frames;
 }
 
@@ -289,15 +283,11 @@ function nakedSingle(board: Board, step: Step): Frame[] {
     const { cell, digit } = placement;
     const marks = new Map<CellIndex, Mark>(PEERS[cell].map((peer) => [peer, 'house']));
     marks.set(cell, 'focus');
-    const frames: Frame[] = [
-        {
-            text: `Which digits can go in ${describeCell(cell)}? Look along its row and column, and around its box.`,
-            marks: new Map(marks),
-            arrows: [],
-            placed: [],
-            struck: [],
-            gone: [],
-        },
+    const frames = [
+        frame(
+            `Which digits can go in ${describeCell(cell)}? Look along its row and column, and around its box.`,
+            marks
+        ),
     ];
 
     const seen = new Set<Digit>();
@@ -313,25 +303,21 @@ function nakedSingle(board: Board, step: Step): Frame[] {
             seen.add(board.values[source] as Digit);
             marks.set(source, 'source');
         }
-        frames.push({
-            text: `Its ${house.type} ${verb} ${listDigits(digits)}.`,
-            marks: new Map(marks),
-            arrows: arrowsTo(cell, house, sources),
-            placed: [],
-            struck: [],
-            gone: [],
-        });
+        frames.push(
+            frame(`Its ${house.type} ${verb} ${listDigits(digits)}.`, marks, {
+                arrows: arrowsTo(cell, house, sources),
+            })
+        );
     }
 
     marks.set(cell, 'answer');
-    frames.push({
-        text: `That rules out ${seen.size} digits, so ${digit} is the only one that can go in ${describeCell(cell)}.`,
-        marks,
-        arrows: [],
-        placed: [placement],
-        struck: [],
-        gone: [],
-    });
+    frames.push(
+        frame(
+            `That rules out ${seen.size} digits, so ${digit} is the only one that can go in ${describeCell(cell)}.`,
+            marks,
+            { placed: [placement] }
+        )
+    );
     return frames;
 }
 
@@ -360,9 +346,7 @@ function lockedCandidates(board: Board, step: Step, title: string): Frame[] {
 function subset(board: Board, step: Step, title: string): Frame[] {
     const [house] = step.evidence.houses;
     const name = describeHouse(house);
-    const digits = [...new Set(step.evidence.candidates.map(({ digit }) => digit))].sort(
-        (a, b) => a - b
-    );
+    const digits = distinct(step.evidence.candidates);
     const size = step.evidence.cells.length === 2 ? 'two' : 'three';
     const naked = step.technique === 'nakedPair' || step.technique === 'nakedTriple';
     const marks = new Map<CellIndex, Mark>(house.cells.map((cell) => [cell, 'house']));
@@ -377,7 +361,7 @@ function subset(board: Board, step: Step, title: string): Frame[] {
     const strike = frame(
         naked
             ? `Those ${size} digits have to fill these cells, so no other cell of ${name} can be ${listDigits(digits, 'or')}. That rules out ${notes(step.eliminations.length)}.`
-            : `So these cells have to hold the ${listDigits(digits)}, and their other notes can go. That rules out ${notes(step.eliminations.length)}.`,
+            : `So these cells have to hold the ${listDigits(digits)}, and their notes for ${listDigits(distinct(step.eliminations))} can go. That rules out ${notes(step.eliminations.length)}.`,
         marks,
         { struck: step.eliminations }
     );
@@ -410,6 +394,11 @@ function placeFreed(
             ? `With those notes gone, ${describeCell(cell)} is the only place left for the ${digit} in ${describeHouse(single.evidence.houses[0])}.`
             : `With those notes gone, ${describeCell(cell)} has only one note left: ${digit}.`;
     return frame(text, answer, { placed: [placement], gone: step.eliminations });
+}
+
+/** The digits among some notes, each once and in order. */
+function distinct(notes: readonly CellDigit[]): Digit[] {
+    return [...new Set(notes.map(({ digit }) => digit))].sort((a, b) => a - b);
 }
 
 function notes(count: number): string {

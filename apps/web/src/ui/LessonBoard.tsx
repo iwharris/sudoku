@@ -1,6 +1,7 @@
 import {
     digitsIn,
     isGiven,
+    PEERS,
     ROWS,
     type Board,
     type CellDigit,
@@ -30,7 +31,10 @@ export function LessonBoard({ board, frame }: { board: Board; frame: Frame }) {
                         {row.cells.map((cell) => {
                             const value = board.values[cell] || placed.get(cell) || 0;
                             const mark = frame.marks.get(cell);
-                            const notes = digitsIn(board.candidates[cell]);
+                            // A digit the lesson places is no longer a note around it.
+                            const notes = digitsIn(board.candidates[cell]).filter(
+                                (digit) => !PEERS[cell].some((peer) => placed.get(peer) === digit)
+                            );
                             const cellStates = states.get(cell);
                             return (
                                 <div
