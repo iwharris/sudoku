@@ -2,6 +2,7 @@ import type { Difficulty } from '@sudoku/core';
 import { useState } from 'react';
 import type { Settings } from '../game/settings';
 import { DifficultyPicker } from './DifficultyPicker';
+import { HelpButton, HelpDialog } from './Help';
 import { SettingsButton, SettingsDialog } from './Settings';
 import styles from './StartScreen.module.css';
 
@@ -21,9 +22,11 @@ export function StartScreen({
     onOpenLessons,
 }: StartScreenProps) {
     const [settingsOpen, setSettingsOpen] = useState(false);
+    const [helpOpen, setHelpOpen] = useState(false);
     return (
         <main className={styles.screen}>
-            <div className={styles.settings}>
+            <div className={styles.icons}>
+                <HelpButton onClick={() => setHelpOpen(true)} />
                 <SettingsButton onClick={() => setSettingsOpen(true)} />
             </div>
             <h1 className={styles.title}>Sudoku</h1>
@@ -37,9 +40,11 @@ export function StartScreen({
                     settings={settings}
                     onChange={onSettingsChange}
                     onLoadBoard={onLoadBoard}
-                    onOpenLessons={onOpenLessons}
                     onClose={() => setSettingsOpen(false)}
                 />
+            )}
+            {helpOpen && (
+                <HelpDialog onOpenLessons={onOpenLessons} onClose={() => setHelpOpen(false)} />
             )}
         </main>
     );

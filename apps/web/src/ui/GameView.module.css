@@ -34,6 +34,10 @@
     line-height: 2.5rem;
 }
 
+.header > span {
+    white-space: nowrap;
+}
+
 .title {
     margin: 0;
     font-size: 1.25rem;
@@ -48,10 +52,26 @@
     font-weight: 600;
 }
 
-/* The gear is an icon, so it centres rather than sitting on the text baseline. */
-.settings {
+/* Help and Settings are icons, so they centre rather than sitting on the text baseline. */
+.icons {
+    display: flex;
     align-self: center;
     margin-right: -0.5rem;
+}
+
+/* The narrowest phones, 320px wide, fit a test board's header and both icons only when it is tighter. */
+@media (max-width: 22rem) {
+    .header {
+        gap: 0.25rem;
+    }
+
+    .title {
+        font-size: 1.125rem;
+    }
+
+    .new {
+        padding: 0;
+    }
 }
 
 .controls {
