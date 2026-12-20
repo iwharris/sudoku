@@ -63,11 +63,81 @@
     outline-offset: 2px;
 }
 
+/* The whole row is the tap target. */
+.toggle {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 1rem;
+    min-height: 2.75rem;
+    cursor: pointer;
+}
+
+.toggleName {
+    font-weight: 600;
+}
+
+.switch {
+    appearance: none;
+    flex: none;
+    display: grid;
+    align-items: center;
+    width: 3rem;
+    height: 1.75rem;
+    margin: 0;
+    padding: 0.25rem;
+    border: 1px solid var(--pencil);
+    border-radius: 1rem;
+    cursor: pointer;
+}
+
+.switch::before {
+    content: '';
+    width: 1.125rem;
+    height: 1.125rem;
+    border-radius: 50%;
+    background: var(--pencil);
+}
+
+.switch:checked {
+    background: var(--pencil);
+}
+
+.switch:checked::before {
+    justify-self: end;
+    background: var(--paper);
+}
+
+.switch:focus-visible {
+    outline: 3px solid var(--focus);
+    outline-offset: 2px;
+}
+
+.hint {
+    margin: 0;
+    color: var(--pencil);
+    font-size: 0.875rem;
+}
+
 /* High Contrast mode replaces the colours above, so the choice uses the system's selection colours. */
 @media (forced-colors: active) {
     .segment input:checked + .label {
         forced-color-adjust: none;
         background: Highlight;
         color: HighlightText;
+    }
+
+    .switch::before {
+        forced-color-adjust: none;
+        background: ButtonText;
+    }
+
+    .switch:checked {
+        forced-color-adjust: none;
+        background: Highlight;
+    }
+
+    .switch:checked::before {
+        background: HighlightText;
     }
 }

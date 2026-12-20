@@ -1,6 +1,7 @@
 export { createBoard, isGiven, type Board, type CellIndex, type Values } from './board';
 export {
     ALL_CANDIDATES,
+    autoCandidates,
     computeCandidates,
     digitsIn,
     hasCandidate,

@@ -10,6 +10,8 @@ export const SAVE_VERSION = 1;
 export interface SavedBoard {
     readonly values: string;
     readonly candidates: readonly CandidateMask[];
+    /** Missing from games saved before auto-fill. */
+    readonly ruledOut?: readonly CandidateMask[];
 }
 
 /** A game as plain JSON data. */
@@ -43,8 +45,8 @@ export function saveHistory({ boards, moves, position }: History): SavedGame {
     };
 }
 
-function saveBoard({ values, candidates }: Board): SavedBoard {
-    return { values: formatValues(values), candidates };
+function saveBoard({ values, candidates, ruledOut }: Board): SavedBoard {
+    return { values: formatValues(values), candidates, ruledOut };
 }
 
 /**
@@ -61,17 +63,19 @@ export function loadHistory(saved: unknown): History | null {
 
 function readBoard(givens: unknown, saved: unknown): Board | null {
     if (!isRecord(saved)) return null;
-    const { values: savedValues, candidates } = saved;
+    const { values: savedValues, candidates, ruledOut } = saved;
     if (typeof givens !== 'string' || typeof savedValues !== 'string') return null;
-    if (!Array.isArray(candidates) || candidates.length !== CELL_COUNT) return null;
-    if (!candidates.every(isCandidateMask)) return null;
+    if (!isCandidateMasks(candidates)) return null;
     try {
         const values = parseValues(savedValues);
+        const start = createBoard(parseValues(givens));
         const board: Board = {
-            ...createBoard(parseValues(givens)),
+            ...start,
             values,
             // Filled cells never have notes, so any in the save are dropped.
             candidates: candidates.map((mask, cell) => (values[cell] === 0 ? mask : 0)),
+            // Not worth losing the game over, so unusable ones count as none.
+            ruledOut: isCandidateMasks(ruledOut) ? ruledOut : start.ruledOut,
         };
         const keepsGivens = CELLS.every(
             (cell) => !isGiven(board, cell) || board.values[cell] === board.givens[cell]
@@ -96,7 +100,10 @@ function replay(saved: Record<string, unknown>, expected: Board): History | null
 
 function sameBoard(a: Board, b: Board): boolean {
     return CELLS.every(
-        (cell) => a.values[cell] === b.values[cell] && a.candidates[cell] === b.candidates[cell]
+        (cell) =>
+            a.values[cell] === b.values[cell] &&
+            a.candidates[cell] === b.candidates[cell] &&
+            a.ruledOut[cell] === b.ruledOut[cell]
     );
 }
 
@@ -104,12 +111,17 @@ function isMove(value: unknown): value is Move {
     if (!isRecord(value)) return false;
     switch (value.type) {
         case 'setValue':
-        case 'toggleCandidate':
             return isCellDigit(value);
+        case 'toggleCandidate':
+            return isCellDigit(value) && isOptionalBoolean((value as { auto?: unknown }).auto);
         case 'clearValue':
             return isCell(value.cell);
         case 'eliminate':
-            return Array.isArray(value.targets) && value.targets.every(isCellDigit);
+            return (
+                Array.isArray(value.targets) &&
+                value.targets.every(isCellDigit) &&
+                isOptionalBoolean(value.auto)
+            );
         case 'fillCandidates':
             return true;
         default:
@@ -123,6 +135,14 @@ function isCellDigit(value: unknown): value is CellDigit {
 
 function isCell(value: unknown): value is CellIndex {
     return isIntegerBetween(value, 0, CELL_COUNT - 1);
+}
+
+function isOptionalBoolean(value: unknown): value is boolean | undefined {
+    return value === undefined || typeof value === 'boolean';
+}
+
+function isCandidateMasks(value: unknown): value is CandidateMask[] {
+    return Array.isArray(value) && value.length === CELL_COUNT && value.every(isCandidateMask);
 }
 
 function isCandidateMask(value: unknown): value is CandidateMask {

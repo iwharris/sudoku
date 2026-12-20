@@ -14,6 +14,11 @@ export interface Board {
     readonly values: Values;
     /** The player's notes. */
     readonly candidates: readonly CandidateMask[];
+    /**
+     * Digits the player removed from the auto-filled notes, which `autoCandidates` leaves out. Kept
+     * apart from `candidates` so that switching between the two kinds of notes loses neither.
+     */
+    readonly ruledOut: readonly CandidateMask[];
 }
 
 /**
@@ -29,7 +34,8 @@ export function createBoard(givens: Values): Board {
         throw new RangeError(`Invalid value ${givens[invalid]} at cell ${invalid}`);
     }
     const values = [...givens];
-    return { givens: values, values, candidates: new Array<CandidateMask>(CELL_COUNT).fill(0) };
+    const none = new Array<CandidateMask>(CELL_COUNT).fill(0);
+    return { givens: values, values, candidates: none, ruledOut: none };
 }
 
 export function isGiven(board: Board, cell: CellIndex): boolean {

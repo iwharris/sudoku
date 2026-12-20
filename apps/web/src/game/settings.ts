@@ -7,20 +7,24 @@ export const THEMES: readonly ThemeChoice[] = ['light', 'dark', 'system'];
 
 export interface Settings {
     readonly theme: ThemeChoice;
+    /** Whether notes show every possible digit, kept up to date, instead of the player's own. */
+    readonly autoNotes: boolean;
 }
 
-export const DEFAULT_SETTINGS: Settings = { theme: 'system' };
+export const DEFAULT_SETTINGS: Settings = { theme: 'system', autoNotes: false };
 
 /** index.html reads this key too, to apply the theme before first paint. */
 export const SETTINGS_KEY = 'sudoku.settings';
 
-/** Settings that can't be read count as the defaults. */
+/** Each setting that can't be read, or that an older save lacks, gets its default. */
 export function parseSettings(json: string | null): Settings {
     try {
-        const theme: unknown = JSON.parse(json ?? 'null')?.theme;
-        return THEMES.includes(theme as ThemeChoice)
-            ? { theme: theme as ThemeChoice }
-            : DEFAULT_SETTINGS;
+        const saved: Partial<Record<keyof Settings, unknown>> = JSON.parse(json ?? 'null') ?? {};
+        return {
+            theme: THEMES.find((theme) => theme === saved.theme) ?? DEFAULT_SETTINGS.theme,
+            autoNotes:
+                typeof saved.autoNotes === 'boolean' ? saved.autoNotes : DEFAULT_SETTINGS.autoNotes,
+        };
     } catch {
         return DEFAULT_SETTINGS;
     }
@@ -29,7 +33,7 @@ export function parseSettings(json: string | null): Settings {
 export interface SettingsState {
     /** Undefined while loading. */
     readonly settings: Settings | undefined;
-    setTheme(theme: ThemeChoice): void;
+    changeSettings(change: Partial<Settings>): void;
 }
 
 /** Loads the player's settings and saves each change. */
@@ -51,8 +55,8 @@ export function useSettings(storage: GameStorage): SettingsState {
 
     return {
         settings,
-        setTheme(theme) {
-            const next = { ...settings, theme };
+        changeSettings(change) {
+            const next = { ...DEFAULT_SETTINGS, ...settings, ...change };
             setSettings(next);
             write(JSON.stringify(next));
         },

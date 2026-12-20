@@ -18,7 +18,9 @@ export function randomMove(random: () => number): Move {
     const roll = random();
     if (roll < 0.4) return { type: 'setValue', cell, digit };
     if (roll < 0.5) return { type: 'clearValue', cell };
-    if (roll < 0.85) return { type: 'toggleCandidate', cell, digit };
-    if (roll < 0.95) return { type: 'eliminate', targets: [{ cell, digit }] };
+    if (roll < 0.7) return { type: 'toggleCandidate', cell, digit };
+    if (roll < 0.85) return { type: 'toggleCandidate', cell, digit, auto: true };
+    if (roll < 0.9) return { type: 'eliminate', targets: [{ cell, digit }] };
+    if (roll < 0.95) return { type: 'eliminate', targets: [{ cell, digit }], auto: true };
     return { type: 'fillCandidates' };
 }

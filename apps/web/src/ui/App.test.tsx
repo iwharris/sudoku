@@ -189,7 +189,7 @@ describe('settings', () => {
         await user.click(within(await openSettings(user)).getByRole('radio', { name: 'Dark' }));
 
         expect(shownTheme()).toBe('dark');
-        await waitFor(() => expect(entries.get('sudoku.settings')).toBe('{"theme":"dark"}'));
+        await waitFor(() => expect(entries.get('sudoku.settings')).toContain('"theme":"dark"'));
     });
 
     it('returns to the OS setting when System is chosen', async () => {
@@ -217,6 +217,67 @@ describe('settings', () => {
         openApp({ ...memoryStorage(), getItem: never });
 
         expect(shownTheme()).toBe('dark');
+    });
+
+    describe('auto-fill notes', () => {
+        const toggleAutoNotes = async (user: UserEvent) => {
+            await user.click(within(await openSettings(user)).getByRole('switch'));
+            await user.click(button('Done'));
+        };
+        const cellNames = () =>
+            screen.getAllByRole('gridcell').map((cell) => cell.getAttribute('aria-label')!);
+        const firstEmptyCell = () =>
+            screen.getAllByRole('gridcell').find((cell) => !cell.textContent)!;
+
+        it('fills every empty cell, and empties them again when turned off', async () => {
+            const user = userEvent.setup();
+            await startGame(user, memoryStorage());
+
+            await toggleAutoNotes(user);
+            expect(cellNames().filter((name) => name.endsWith(': empty'))).toEqual([]);
+            expect(cellNames().some((name) => name.includes('empty, notes'))).toBe(true);
+
+            await toggleAutoNotes(user);
+            expect(shownValues()).toBe(FIRST_EASY);
+        });
+
+        it("brings back the player's own notes, whatever was done to the filled ones", async () => {
+            const user = userEvent.setup();
+            await startGame(user, memoryStorage());
+            const cell = firstEmptyCell();
+            await user.click(cell);
+            await user.keyboard('n19');
+            const own = cellNames();
+
+            await toggleAutoNotes(user);
+            expect(cellNames()).not.toEqual(own);
+            await user.click(cell);
+            await user.keyboard('{Backspace}');
+            expect(cell).toHaveAccessibleName(/: empty$/);
+
+            await toggleAutoNotes(user);
+            expect(cellNames()).toEqual(own);
+        });
+
+        it('stays on, with the same notes, after reloading', async () => {
+            const user = userEvent.setup();
+            const storage = memoryStorage();
+            const { unmount } = await startGame(user, storage);
+            await toggleAutoNotes(user);
+            await user.click(firstEmptyNoted());
+            await user.keyboard('{Backspace}');
+            const before = cellNames();
+            unmount();
+
+            openApp(storage);
+            await screen.findByRole('grid');
+
+            expect(cellNames()).toEqual(before);
+        });
+
+        function firstEmptyNoted() {
+            return screen.getAllByRole('gridcell', { name: /empty, notes/ })[0];
+        }
     });
 
     it('ignores board keys while settings are open', async () => {

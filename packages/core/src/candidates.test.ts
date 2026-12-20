@@ -1,7 +1,14 @@
 import { describe, expect, it } from '@jest/globals';
-import { ALL_CANDIDATES, computeCandidates, digitsIn, hasCandidate, maskOf } from './candidates';
+import {
+    ALL_CANDIDATES,
+    autoCandidates,
+    computeCandidates,
+    digitsIn,
+    hasCandidate,
+    maskOf,
+} from './candidates';
 import { DIGITS } from './digits';
-import { parseValues } from './format';
+import { parseBoard, parseValues } from './format';
 import { PUZZLE, SOLUTION } from './testing/fixtures';
 
 describe('candidate masks', () => {
@@ -31,5 +38,15 @@ describe('computeCandidates', () => {
 
     it('leaves filled cells empty', () => {
         expect(computeCandidates(parseValues(SOLUTION)).every((mask) => mask === 0)).toBe(true);
+    });
+});
+
+describe('autoCandidates', () => {
+    it('shows every possible digit except those ruled out', () => {
+        const board = parseBoard(PUZZLE);
+        const ruledOut = board.ruledOut.map((mask, cell) => (cell === 2 ? maskOf(1, 9) : mask));
+
+        expect(autoCandidates(board)).toEqual(computeCandidates(board.values));
+        expect(digitsIn(autoCandidates({ ...board, ruledOut })[2])).toEqual([2, 4]);
     });
 });
