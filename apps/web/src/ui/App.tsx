@@ -4,9 +4,11 @@ import type { GameStorage } from '../game/storage';
 import { useCurrentGame } from '../game/useCurrentGame';
 import { applyTheme } from './applyTheme';
 import { GameView } from './GameView';
+import { LessonList, LessonView } from './Lessons';
 import { LoadBoardDialog } from './LoadBoardDialog';
 import { StartScreen } from './StartScreen';
 import { useBoardLink } from './useBoardLink';
+import { useLessonLink } from './useLessonLink';
 
 interface AppProps {
     storage: GameStorage;
@@ -17,6 +19,7 @@ export function App({ storage, random }: AppProps) {
     const { game, saveFailed, startGame } = useCurrentGame(storage, random);
     const { settings, changeSettings } = useSettings(storage);
     const { link, openBoard, closeBoard } = useBoardLink();
+    const { lessonLink, openLessons, openLesson, closeLessons } = useLessonLink();
     const [loadingBoard, setLoadingBoard] = useState(false);
     const theme = settings?.theme;
 
@@ -27,6 +30,20 @@ export function App({ storage, random }: AppProps) {
 
     if (game === undefined || settings === undefined) return null;
 
+    // Lessons cover whatever was open, which stays as it was for when they close.
+    if (lessonLink) {
+        return lessonLink.lesson ? (
+            <LessonView
+                key={lessonLink.lesson.slug}
+                lesson={lessonLink.lesson}
+                onOpen={openLesson}
+                onList={openLessons}
+            />
+        ) : (
+            <LessonList onOpen={openLesson} onClose={closeLessons} />
+        );
+    }
+
     // A link that can't be read opens the dialog too, which says what is wrong with it.
     const unreadable = link && !link.session ? link.text : null;
     const dialogOpen = loadingBoard || unreadable !== null;
@@ -34,6 +51,7 @@ export function App({ storage, random }: AppProps) {
         settings,
         onSettingsChange: changeSettings,
         onLoadBoard: () => setLoadingBoard(true),
+        onOpenLessons: openLessons,
     };
 
     return (

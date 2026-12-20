@@ -23,3 +23,11 @@
     top: max(0.5rem, env(safe-area-inset-top));
     right: max(0.5rem, env(safe-area-inset-right));
 }
+
+.lessons {
+    min-height: 2.75rem;
+    margin-top: 1rem;
+    background: transparent;
+    color: var(--pen);
+    font-weight: 600;
+}

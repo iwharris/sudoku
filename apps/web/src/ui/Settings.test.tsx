@@ -14,6 +14,7 @@ const openDialog = (settings: Partial<Settings> = {}) => {
         <SettingsDialog
             settings={{ ...DEFAULT_SETTINGS, ...settings }}
             onLoadBoard={() => {}}
+            onOpenLessons={() => {}}
             onChange={onChange}
             onClose={onClose}
         />

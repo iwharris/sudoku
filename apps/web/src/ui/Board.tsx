@@ -82,7 +82,7 @@ function Cell({ cell, game, highlight, ref }: CellProps) {
     );
 }
 
-function Notes({ digits }: { digits: readonly Digit[] }) {
+export function Notes({ digits }: { digits: readonly Digit[] }) {
     return (
         <div className={styles.notes}>
             {digits.map((digit) => (

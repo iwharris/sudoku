@@ -1,5 +1,6 @@
 import { createSessionFrom, parsePosition, type GameSession } from '@sudoku/core';
 import { useEffect, useState } from 'react';
+import { navigate, onHashChange } from './address';
 
 const PREFIX = '#board=';
 
@@ -19,12 +20,7 @@ export interface BoardLink {
 export function useBoardLink() {
     const [link, setLink] = useState(() => readLink(null));
 
-    useEffect(() => {
-        // Covers Back and Forward, and a link pasted over this one, which doesn't reload the page.
-        const onHashChange = () => setLink(readLink);
-        window.addEventListener('hashchange', onHashChange);
-        return () => window.removeEventListener('hashchange', onHashChange);
-    }, []);
+    useEffect(() => onHashChange(() => setLink(readLink)), []);
 
     return {
         link,
@@ -37,12 +33,6 @@ export function useBoardLink() {
             setLink(null);
         },
     };
-}
-
-/** pushState doesn't fire hashchange, so the caller updates the state itself. */
-function navigate(hash: string) {
-    const { pathname, search } = window.location;
-    window.history.pushState(null, '', pathname + search + hash);
 }
 
 function readLink(previous: BoardLink | null): BoardLink | null {
