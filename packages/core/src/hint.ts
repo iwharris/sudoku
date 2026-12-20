@@ -9,7 +9,10 @@ import type { Step } from './techniques/step';
 export type Hint =
     /** A digit the player got wrong, which leaves the board with no solution. */
     | { readonly type: 'mistake'; readonly mistake: CellDigit }
-    /** The next deduction, or a `fallback` if no known technique applies. */
+    /**
+     * The next deduction that places a digit, or a `fallback` if no known technique leads to one.
+     * Steps that only rule out notes on the way there are skipped.
+     */
     | { readonly type: 'step'; readonly step: Step };
 
 /**
@@ -17,8 +20,9 @@ export type Hint =
  * solution. Reasons from `board.candidates` under the same conditions as `nextStep`.
  */
 export function getHint(board: Board): Hint | null {
-    const [step] = solveSteps(board);
-    if (step) return { type: 'step', step };
+    for (const step of solveSteps(board)) {
+        if (step.placements.length > 0) return { type: 'step', step };
+    }
 
     const mistake = findMistake(board);
     return mistake && { type: 'mistake', mistake };

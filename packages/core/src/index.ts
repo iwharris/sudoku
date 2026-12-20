@@ -37,4 +37,5 @@ export {
 export { countSolutions, hasUniqueSolution, solve } from './solver';
 export { DIFFICULTIES, gradePuzzle, type Difficulty } from './grade';
 export { applyStep, nextStep, solveSteps } from './steps';
+export { TECHNIQUE_LEVELS, type TechniqueLevel } from './techniques/levels';
 export type { Evidence, Step, TechniqueId } from './techniques/step';

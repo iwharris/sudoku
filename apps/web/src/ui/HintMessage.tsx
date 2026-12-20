@@ -27,6 +27,14 @@ function describeStep({ technique, placements: [{ digit }], evidence }: Step): s
             return `Hidden single: ${digit}. It fits nowhere else in this ${evidence.houses[0].type}.`;
         case 'nakedSingle':
             return `Naked single: ${digit}. No other digit fits in this cell.`;
+        // Hints only show placements until the removal that freed the cell is named.
+        case 'pointing':
+        case 'claiming':
+        case 'nakedPair':
+        case 'nakedTriple':
+        case 'hiddenPair':
+        case 'hiddenTriple':
+            return `It’s ${digit}.`;
         case 'fallback':
             return `It’s ${digit}, from the solution. Hints can’t explain this one yet.`;
     }

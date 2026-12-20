@@ -5,8 +5,8 @@ import { parseBoard } from './format';
 import { getHint } from './hint';
 import { applyMove } from './moves';
 import { PUZZLES } from './puzzles';
-import { applyStep, nextStep } from './steps';
-import { PUZZLE, SOLUTION } from './testing/fixtures';
+import { applyStep, nextStep, solveSteps } from './steps';
+import { NEEDS_FALLBACK, PUZZLE, SOLUTION } from './testing/fixtures';
 
 const place = (board: Board, cell: CellIndex, digit: Digit) =>
     applyMove(board, { type: 'setValue', cell, digit });
@@ -18,8 +18,23 @@ describe('getHint', () => {
         expect(getHint(board)).toEqual({ type: 'step', step: nextStep(board) });
     });
 
-    it('falls back to the solution when no technique applies', () => {
+    it('gives a placement when the next step only rules out notes', () => {
+        // Play the first Hard puzzle up to its first elimination-only step.
         let board = parseBoard(PUZZLES.hard[0]);
+        for (const step of solveSteps(board)) {
+            if (step.placements.length === 0) break;
+            board = applyStep(board, step);
+        }
+        expect(nextStep(board)?.placements).toEqual([]);
+
+        const hint = getHint(board);
+
+        expect(hint).toMatchObject({ type: 'step' });
+        expect(hint?.type === 'step' && hint.step.placements.length).toBeGreaterThan(0);
+    });
+
+    it('falls back to the solution when no technique applies', () => {
+        let board = applyMove(parseBoard(NEEDS_FALLBACK), { type: 'fillCandidates' });
         for (let step = nextStep(board); step; step = nextStep(board)) {
             board = applyStep(board, step);
         }
