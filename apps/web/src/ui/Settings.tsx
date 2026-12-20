@@ -1,0 +1,66 @@
+import { useId } from 'react';
+import { THEMES, type Settings, type ThemeChoice } from '../game/settings';
+import { Dialog } from './Dialog';
+import styles from './Settings.module.css';
+
+const THEME_NAMES: Record<ThemeChoice, string> = {
+    light: 'Light',
+    dark: 'Dark',
+    system: 'System',
+};
+
+export function SettingsButton({ onClick }: { onClick: () => void }) {
+    return (
+        <button type="button" aria-label="Settings" className={styles.gear} onClick={onClick}>
+            <svg viewBox="0 0 24 24" width="24" height="24" aria-hidden="true">
+                <path
+                    fill="none"
+                    stroke="currentColor"
+                    strokeWidth="2"
+                    strokeLinejoin="round"
+                    d="M10.3 2h3.4l.5 2.6 1.7.7 2.2-1.5 2.4 2.4-1.5 2.2.7 1.7 2.6.5v3.4l-2.6.5-.7 1.7 1.5 2.2-2.4 2.4-2.2-1.5-1.7.7-.5 2.6h-3.4l-.5-2.6-1.7-.7-2.2 1.5-2.4-2.4 1.5-2.2-.7-1.7L2 13.7v-3.4l2.6-.5.7-1.7-1.5-2.2 2.4-2.4 2.2 1.5 1.7-.7z"
+                />
+                <circle
+                    cx="12"
+                    cy="12"
+                    r="3.25"
+                    fill="none"
+                    stroke="currentColor"
+                    strokeWidth="2"
+                />
+            </svg>
+        </button>
+    );
+}
+
+interface SettingsDialogProps {
+    settings: Settings;
+    onThemeChange: (theme: ThemeChoice) => void;
+    onClose: () => void;
+}
+
+/** Each change applies at once, so there is only a Done button. */
+export function SettingsDialog({ settings, onThemeChange, onClose }: SettingsDialogProps) {
+    const name = useId();
+    return (
+        <Dialog title="Settings" closeLabel="Done" onClose={onClose}>
+            <fieldset className={styles.setting}>
+                <legend className={styles.legend}>Theme</legend>
+                <div className={styles.segments}>
+                    {THEMES.map((theme) => (
+                        <label key={theme} className={styles.segment}>
+                            <input
+                                type="radio"
+                                name={name}
+                                value={theme}
+                                checked={settings.theme === theme}
+                                onChange={() => onThemeChange(theme)}
+                            />
+                            {THEME_NAMES[theme]}
+                        </label>
+                    ))}
+                </div>
+            </fieldset>
+        </Dialog>
+    );
+}

@@ -1,4 +1,4 @@
-import { describe, expect, it } from '@jest/globals';
+import { afterEach, describe, expect, it } from '@jest/globals';
 import { parseValues, solve } from '@sudoku/core';
 import { PUZZLES } from '@sudoku/core/puzzles';
 import { fireEvent, render, screen, waitFor, within } from '@testing-library/react';
@@ -149,6 +149,105 @@ describe('saving', () => {
         await startGame(userEvent.setup(), { ...memoryStorage(), setItem: full });
 
         expect(await screen.findByRole('status')).toHaveTextContent(/isn’t saving your progress/);
+    });
+});
+
+describe('settings', () => {
+    const shownTheme = () => document.documentElement.getAttribute('data-theme');
+    const openSettings = async (user: UserEvent) => {
+        await user.click(await screen.findByRole('button', { name: 'Settings' }));
+        return screen.getByRole('dialog', { name: 'Settings' });
+    };
+
+    afterEach(() => document.documentElement.removeAttribute('data-theme'));
+
+    it('opens from the start screen', async () => {
+        const user = userEvent.setup();
+        openApp(memoryStorage());
+
+        const dialog = await openSettings(user);
+
+        expect(within(dialog).getByRole('radio', { name: 'System' })).toBeChecked();
+        await user.click(within(dialog).getByRole('button', { name: 'Done' }));
+        expect(screen.queryByRole('dialog')).not.toBeInTheDocument();
+    });
+
+    it('opens from the game', async () => {
+        const user = userEvent.setup();
+        await startGame(user, memoryStorage());
+
+        const dialog = await openSettings(user);
+
+        expect(within(dialog).getByRole('radio', { name: 'System' })).toBeChecked();
+    });
+
+    it('applies and saves the chosen theme', async () => {
+        const user = userEvent.setup();
+        const entries = new Map<string, string>();
+        openApp(memoryStorage(entries));
+
+        await user.click(within(await openSettings(user)).getByRole('radio', { name: 'Dark' }));
+
+        expect(shownTheme()).toBe('dark');
+        await waitFor(() => expect(entries.get('sudoku.settings')).toBe('{"theme":"dark"}'));
+    });
+
+    it('returns to the OS setting when System is chosen', async () => {
+        const user = userEvent.setup();
+        document.documentElement.setAttribute('data-theme', 'dark');
+        openApp(memoryStorage(new Map([['sudoku.settings', '{"theme":"dark"}']])));
+
+        await user.click(within(await openSettings(user)).getByRole('radio', { name: 'System' }));
+
+        expect(shownTheme()).toBeNull();
+    });
+
+    it('applies a saved theme on load', async () => {
+        openApp(memoryStorage(new Map([['sudoku.settings', '{"theme":"light"}']])));
+
+        await screen.findByText('Choose a difficulty to start.');
+
+        expect(shownTheme()).toBe('light');
+    });
+
+    it('keeps the theme set before first paint while settings load', () => {
+        document.documentElement.setAttribute('data-theme', 'dark');
+        const never = () => new Promise<never>(() => {});
+
+        openApp({ ...memoryStorage(), getItem: never });
+
+        expect(shownTheme()).toBe('dark');
+    });
+
+    it('ignores board keys while settings are open', async () => {
+        const user = userEvent.setup();
+        await startGame(user, memoryStorage());
+        await user.click(getCell(1, 3));
+        await openSettings(user);
+
+        await user.keyboard('1');
+        await user.click(button('Done'));
+
+        expect(shownValues()).toBe(FIRST_EASY);
+    });
+
+    it('does not warn about saving the game when only settings fail to save', async () => {
+        const user = userEvent.setup();
+        const storage = memoryStorage();
+        const setItem = storage.setItem;
+        await startGame(user, {
+            ...storage,
+            setItem: async (key, value) => {
+                if (key === 'sudoku.settings') throw new Error('full');
+                return setItem(key, value);
+            },
+        });
+
+        await user.click(within(await openSettings(user)).getByRole('radio', { name: 'Dark' }));
+        await user.click(button('Done'));
+
+        expect(shownTheme()).toBe('dark');
+        expect(screen.queryByRole('status')).not.toBeInTheDocument();
     });
 });
 

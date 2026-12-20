@@ -1,0 +1,90 @@
+/// <reference types="node" />
+import { describe, expect, it } from '@jest/globals';
+import { readFileSync } from 'node:fs';
+import { join } from 'node:path';
+
+type Declarations = Record<string, string>;
+
+const css = readFileSync(join(__dirname, 'theme.css'), 'utf8');
+
+/** The declarations of the first rule whose selector is exactly `selector`. */
+function rule(selector: string): Declarations {
+    const start = css.indexOf(`${selector} {`);
+    if (start === -1) return {};
+    const body = css.slice(css.indexOf('{', start) + 1, css.indexOf('}', start));
+    return Object.fromEntries(
+        body
+            .replace(/\/\*[\s\S]*?\*\//g, '')
+            .split(';')
+            .map((declaration) => declaration.split(':').map((part) => part.trim()))
+            .filter(([name, value]) => name && value)
+            .map(([name, value]) => [name, value])
+    );
+}
+
+function luminance(hex: string): number {
+    const [r, g, b] = [1, 3, 5]
+        .map((at) => parseInt(hex.slice(at, at + 2), 16) / 255)
+        .map((c) => (c <= 0.03928 ? c / 12.92 : ((c + 0.055) / 1.055) ** 2.4));
+    return 0.2126 * r + 0.7152 * g + 0.0722 * b;
+}
+
+/** The WCAG 2 contrast ratio of two #rrggbb colours. */
+function contrast(a: string, b: string): number {
+    const [lighter, darker] = [luminance(a), luminance(b)].sort((x, y) => y - x);
+    return (lighter + 0.05) / (darker + 0.05);
+}
+
+const light = rule(':root');
+const forced = rule(":root[data-theme='dark']");
+const system = rule(":root:not([data-theme='light'])");
+
+describe('the dark theme', () => {
+    it('writes the dark values once for System and once for Dark', () => {
+        expect(Object.keys(forced)).not.toHaveLength(0);
+        expect(system).toEqual(forced);
+    });
+
+    it('gives every colour a dark value', () => {
+        expect(Object.keys(forced).sort()).toEqual(Object.keys(light).sort());
+        expect(forced['color-scheme']).toBe('dark');
+    });
+
+    it('applies the System values only when the OS asks for dark', () => {
+        expect(css).toMatch(
+            /@media \(prefers-color-scheme: dark\) \{\s*:root:not\(\[data-theme='light'\]\) \{/
+        );
+    });
+});
+
+// [text, background], as the components pair them.
+const PAIRS = [
+    ['ink', 'page'],
+    ['ink', 'paper'],
+    ['pen', 'paper'],
+    ['pencil', 'paper'],
+    ['ink', 'highlighter'],
+    ['pen', 'highlighter'],
+    ['pencil', 'highlighter'],
+    ['error', 'error-paper'],
+    ['error', 'page'],
+    ['pen', 'key'],
+    ['pencil', 'key'],
+    ['pen', 'key-pressed'],
+    ['paper', 'pencil'],
+    ['paper', 'pen'],
+];
+
+describe.each([
+    ['light', light],
+    ['dark', forced],
+])('the %s theme', (_, theme) => {
+    it('keeps text readable (WCAG AA, 4.5:1)', () => {
+        const failing = PAIRS.map(([text, background]) => [
+            text,
+            background,
+            contrast(theme[`--${text}`] ?? '', theme[`--${background}`] ?? ''),
+        ]).filter(([, , ratio]) => !((ratio as number) >= 4.5));
+        expect(failing).toEqual([]);
+    });
+});

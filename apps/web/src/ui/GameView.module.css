@@ -40,6 +40,12 @@
     font-weight: 600;
 }
 
+/* The gear is an icon, so it centres rather than sitting on the text baseline. */
+.settings {
+    align-self: center;
+    margin-right: -0.5rem;
+}
+
 .controls {
     display: grid;
     gap: 0.75rem;

@@ -15,6 +15,48 @@
     --key: #ffffff;
     --key-pressed: #d3dde5;
     --focus: #1d4ed8;
+    --backdrop: rgb(23 33 43 / 55%);
+}
+
+/* The same page under a desk lamp. Dark applies when chosen, or for System when the OS is dark.
+   CSS can't share one rule between these two selectors, so the values are written twice:
+   theme.test.ts fails if the blocks differ. */
+:root[data-theme='dark'] {
+    color-scheme: dark;
+
+    --page: #10161c;
+    --paper: #1a222a;
+    --ink: #e6edf3;
+    --rule: #3e4b57;
+    --pen: #8ab4ff;
+    --pencil: #a8b5c1;
+    --highlighter: #4d4113;
+    --error: #ff8f9b;
+    --error-paper: #431d24;
+    --key: #1a222a;
+    --key-pressed: #2d3843;
+    --focus: #8ab4ff;
+    --backdrop: rgb(0 0 0 / 65%);
+}
+
+@media (prefers-color-scheme: dark) {
+    :root:not([data-theme='light']) {
+        color-scheme: dark;
+
+        --page: #10161c;
+        --paper: #1a222a;
+        --ink: #e6edf3;
+        --rule: #3e4b57;
+        --pen: #8ab4ff;
+        --pencil: #a8b5c1;
+        --highlighter: #4d4113;
+        --error: #ff8f9b;
+        --error-paper: #431d24;
+        --key: #1a222a;
+        --key-pressed: #2d3843;
+        --focus: #8ab4ff;
+        --backdrop: rgb(0 0 0 / 65%);
+    }
 }
 
 *,

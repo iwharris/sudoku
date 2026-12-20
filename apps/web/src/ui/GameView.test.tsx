@@ -3,6 +3,7 @@ import { createSession, parseValues } from '@sudoku/core';
 import { render, screen, within } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
 import { getCell, getDigitKey } from '../../test/board';
+import { DEFAULT_SETTINGS } from '../game/settings';
 import type { ActiveGame } from '../game/useCurrentGame';
 import { GameView } from './GameView';
 
@@ -16,7 +17,15 @@ const game = (): ActiveGame => ({
 });
 
 beforeEach(() => {
-    render(<GameView game={game()} saveFailed={false} onStart={() => {}} />);
+    render(
+        <GameView
+            game={game()}
+            saveFailed={false}
+            onStart={() => {}}
+            settings={DEFAULT_SETTINGS}
+            onThemeChange={() => {}}
+        />
+    );
 });
 
 describe('board', () => {
@@ -39,6 +48,9 @@ describe('board', () => {
 
         await user.tab();
         expect(screen.getByRole('button', { name: 'New game' })).toHaveFocus();
+
+        await user.tab();
+        expect(screen.getByRole('button', { name: 'Settings' })).toHaveFocus();
 
         await user.tab();
         expect(getCell(1, 1)).toHaveFocus();

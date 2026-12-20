@@ -5,6 +5,16 @@
         <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover" />
         <link rel="icon" href="/icon.svg" type="image/svg+xml" />
         <title>Sudoku</title>
+        <script>
+            // Applies the saved theme before first paint, so a dark page doesn't flash light.
+            // Keep in step with src/game/settings.ts and src/ui/applyTheme.ts.
+            try {
+                var theme = JSON.parse(localStorage.getItem('sudoku.settings')).theme;
+                if (theme === 'light' || theme === 'dark') {
+                    document.documentElement.setAttribute('data-theme', theme);
+                }
+            } catch (e) {}
+        </script>
     </head>
     <body>
         <div id="root"></div>
