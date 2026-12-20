@@ -17,6 +17,8 @@ export function Dialog({ title, closeLabel, onClose, children }: DialogProps) {
     useLayoutEffect(() => {
         const element = dialog.current!;
         element.showModal();
+        // showModal focuses the first control. A child marked data-autofocus can ask for focus instead.
+        element.querySelector<HTMLElement>('[data-autofocus]')?.focus();
         return () => element.close();
     }, []);
 

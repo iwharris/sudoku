@@ -8,8 +8,9 @@
         <script>
             // Applies the saved theme before first paint, so a dark page doesn't flash light.
             // Keep in step with src/game/settings.ts and src/ui/applyTheme.ts.
+            // const inside the block keeps theme out of the global scope.
             try {
-                var theme = JSON.parse(localStorage.getItem('sudoku.settings')).theme;
+                const theme = JSON.parse(localStorage.getItem('sudoku.settings')).theme;
                 if (theme === 'light' || theme === 'dark') {
                     document.documentElement.setAttribute('data-theme', theme);
                 }

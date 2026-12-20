@@ -35,9 +35,22 @@ describe('applyTheme', () => {
 });
 
 describe('the script in index.html', () => {
+    // Taken before any test runs the script, since a leaked global would outlive its test.
+    const globalsBefore = new Set(Object.keys(window));
     const html = readFileSync(join(__dirname, '../../index.html'), 'utf8');
     const scripts = [...html.matchAll(/<script>([\s\S]*?)<\/script>/g)].map((match) => match[1]);
-    const run = () => new Function(scripts[0])();
+    /** Runs the script as the page does, in the global scope, and returns any error it raised. */
+    const run = () => {
+        const errors: unknown[] = [];
+        const onError = (event: ErrorEvent) => errors.push(event.error);
+        window.addEventListener('error', onError);
+        const script = document.createElement('script');
+        script.textContent = scripts[0];
+        document.head.append(script);
+        script.remove();
+        window.removeEventListener('error', onError);
+        return errors;
+    };
 
     it('is the only inline script', () => {
         expect(scripts).toHaveLength(1);
@@ -67,7 +80,15 @@ describe('the script in index.html', () => {
             throw new Error('blocked');
         });
 
-        expect(run).not.toThrow();
+        expect(run()).toEqual([]);
         expect(shownTheme()).toBeNull();
+    });
+
+    it('leaves no globals behind', () => {
+        localStorage.setItem('sudoku.settings', '{"theme":"dark"}');
+
+        expect(run()).toEqual([]);
+
+        expect(Object.keys(window).filter((key) => !globalsBefore.has(key))).toEqual([]);
     });
 });
