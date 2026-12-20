@@ -3,7 +3,16 @@ import type { House } from '../houses';
 import type { CellDigit } from '../moves';
 
 /** `fallback` is a digit taken from the solution when no technique applies. */
-export type TechniqueId = 'hiddenSingle' | 'nakedSingle' | 'fallback';
+export type TechniqueId =
+    | 'hiddenSingle'
+    | 'nakedSingle'
+    | 'pointing'
+    | 'claiming'
+    | 'nakedPair'
+    | 'nakedTriple'
+    | 'hiddenPair'
+    | 'hiddenTriple'
+    | 'fallback';
 
 /** What justifies a step, for hints and tutorials to highlight. */
 export interface Evidence {
