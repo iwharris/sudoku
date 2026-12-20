@@ -39,6 +39,8 @@ git worktree list              # see what is running
 
 Each gets its own folder in `.claude/worktrees/` and a branch from the latest `master`. `CLAUDE.md` tells agents to work this way, and a hook stops them from editing the main checkout or a worktree that hasn't had `npm ci`. The hook only applies to agents, so you can still edit anywhere.
 
+`npm run dev` in a worktree serves on a port picked from the worktree's name, such as <http://localhost:5806/sudoku/>, so several can run at once. The main checkout keeps 5173. `.claude/skills/serve-web` tells agents how to start and stop it.
+
 ## Deployment
 
 Pushes to `master` that pass CI are published to GitHub Pages at <https://iwharris.github.io/sudoku/>. The repository's Pages source must be set to "GitHub Actions".
