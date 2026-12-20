@@ -54,9 +54,11 @@ export function SettingsDialog({ settings, onThemeChange, onClose }: SettingsDia
                                 name={name}
                                 value={theme}
                                 checked={settings.theme === theme}
+                                // The dialog starts on the current choice, not the first one.
+                                data-autofocus={settings.theme === theme || undefined}
                                 onChange={() => onThemeChange(theme)}
                             />
-                            {THEME_NAMES[theme]}
+                            <span className={styles.label}>{THEME_NAMES[theme]}</span>
                         </label>
                     ))}
                 </div>

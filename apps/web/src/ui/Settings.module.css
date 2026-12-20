@@ -36,10 +36,14 @@
 .segment {
     position: relative;
     display: grid;
-    place-items: center;
     height: 2.75rem;
-    border-radius: 0.375rem;
     cursor: pointer;
+}
+
+.label {
+    display: grid;
+    place-items: center;
+    border-radius: 0.375rem;
 }
 
 .segment input {
@@ -48,13 +52,22 @@
     pointer-events: none;
 }
 
-.segment:has(:checked) {
+.segment input:checked + .label {
     background: var(--pencil);
     color: var(--paper);
     font-weight: 600;
 }
 
-.segment:has(:focus-visible) {
+.segment input:focus-visible + .label {
     outline: 3px solid var(--focus);
     outline-offset: 2px;
+}
+
+/* High Contrast mode replaces the colours above, so the choice uses the system's selection colours. */
+@media (forced-colors: active) {
+    .segment input:checked + .label {
+        forced-color-adjust: none;
+        background: Highlight;
+        color: HighlightText;
+    }
 }
