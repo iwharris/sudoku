@@ -397,7 +397,14 @@ function placeFreed(
     }
     const [placement] = single.placements;
     const { cell, digit } = placement;
-    const answer = new Map(marks).set(cell, 'answer');
+    const answer = new Map(marks);
+    // A hidden single is about its house, so show it even where the pattern wasn't.
+    if (single.technique === 'hiddenSingle') {
+        for (const other of single.evidence.houses[0].cells) {
+            if (!answer.has(other)) answer.set(other, 'house');
+        }
+    }
+    answer.set(cell, 'answer');
     const text =
         single.technique === 'hiddenSingle'
             ? `With those notes gone, ${describeCell(cell)} is the only place left for the ${digit} in ${describeHouse(single.evidence.houses[0])}.`

@@ -181,6 +181,15 @@ describe.each(MODERATE.map((lesson) => [lesson.title, lesson] as const))(
             expect(frames[3]).toMatchObject({ struck: [], gone: step.eliminations });
         });
 
+        it('highlights the house the last frame names', () => {
+            const single = nextStep(applyStep(board, step))!;
+            const last = frames[frames.length - 1];
+            if (single.technique !== 'hiddenSingle') return;
+            for (const cell of single.evidence.houses[0].cells) {
+                expect(last.marks.has(cell)).toBe(true);
+            }
+        });
+
         it('marks the cells of the pattern', () => {
             for (const cell of step.evidence.cells) {
                 expect(frames[1].marks.get(cell)).toBe('source');
