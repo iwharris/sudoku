@@ -19,6 +19,8 @@
     font-size: 1.125rem;
 }
 
+/* A finished digit only looks disabled: one of the nine may be wrong, so it can still be entered. */
+.key[data-finished],
 .key:disabled {
     opacity: 0.45;
 }

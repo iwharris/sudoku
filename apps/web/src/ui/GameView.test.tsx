@@ -160,6 +160,61 @@ describe('touch', () => {
     });
 });
 
+describe('finished digits', () => {
+    const isGhosted = (digit: number) => getDigitKey(digit).hasAttribute('data-finished');
+
+    // The givens hold five 8s. These are the other four.
+    const placeEights = async (cells: readonly (readonly [number, number])[]) => {
+        const user = userEvent.setup();
+        for (const [row, column] of cells) {
+            await user.click(getCell(row, column));
+            await user.click(getDigitKey(8));
+        }
+        return user;
+    };
+    const ALL_BUT_ONE = [
+        [1, 6],
+        [6, 7],
+        [8, 2],
+    ] as const;
+
+    it('ghosts a key once all nine of its digit are placed, givens included', async () => {
+        await placeEights(ALL_BUT_ONE);
+        expect(isGhosted(8)).toBe(false);
+
+        await placeEights([[2, 9]]);
+        expect(isGhosted(8)).toBe(true);
+        expect(getDigitKey(8)).toHaveAccessibleDescription('All placed');
+        expect(isGhosted(5)).toBe(false);
+        expect(getDigitKey(5)).not.toHaveAccessibleDescription();
+    });
+
+    it('brings the key back when one is erased, and follows undo', async () => {
+        const user = await placeEights([...ALL_BUT_ONE, [2, 9]]);
+
+        await user.click(screen.getByRole('button', { name: 'Erase' }));
+        expect(isGhosted(8)).toBe(false);
+
+        await user.click(screen.getByRole('button', { name: 'Undo' }));
+        expect(isGhosted(8)).toBe(true);
+    });
+
+    it('does not ghost nine that conflict', async () => {
+        await placeEights([...ALL_BUT_ONE, [2, 8]]);
+
+        expect(getCell(2, 8)).toHaveAttribute('aria-invalid', 'true');
+        expect(isGhosted(8)).toBe(false);
+    });
+
+    it('can still be entered from the key', async () => {
+        await placeEights([...ALL_BUT_ONE, [2, 9], [1, 3]]);
+
+        expect(getDigitKey(8)).toBeEnabled();
+        expect(getCell(1, 3)).toHaveTextContent('8');
+        expect(isGhosted(8)).toBe(true);
+    });
+});
+
 describe('keyboard', () => {
     it('starts at the first cell, then moves with the arrows and focuses the cell', async () => {
         const user = userEvent.setup();
