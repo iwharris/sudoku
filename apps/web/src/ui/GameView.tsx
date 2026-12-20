@@ -51,7 +51,11 @@ export function GameView({
             </div>
             <fieldset disabled={solved} className={styles.controls}>
                 <Toolbar game={game} />
-                <DigitPad notes={game.notesMode} onDigit={game.enterDigit} />
+                <DigitPad
+                    values={game.board.values}
+                    notes={game.notesMode}
+                    onDigit={game.enterDigit}
+                />
             </fieldset>
             {saveFailed && (
                 <p role="status" className={styles.warning}>
