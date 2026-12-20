@@ -1,6 +1,6 @@
 # Sudoku: project scope
 
-Status, 2026-12-19: the MVP is complete. PRs 1 to 8 are merged in [iwharris/sudoku](https://github.com/iwharris/sudoku) and deployed to [ianharris.io/sudoku](https://ianharris.io/sudoku/). Nothing from the "After MVP" list has been started.
+Status, 2026-12-19: the MVP is complete. PRs 1 to 8 are merged in [iwharris/sudoku](https://github.com/iwharris/sudoku) and deployed to [ianharris.io/sudoku](https://ianharris.io/sudoku/). From the "After MVP" list, dark mode has shipped, with a settings panel for later options.
 
 ## Decisions
 
@@ -104,7 +104,8 @@ function solveSteps(board: Board): Iterable<Step>;
 - **Wide screens:** board on the left, controls on the right.
 - **Keyboard:** arrows, 1-9, N for notes, Backspace, Ctrl/Cmd+Z and Shift+Ctrl/Cmd+Z.
 - **Accessibility:** `role="grid"` with roving tabindex and labelled cells. RTL queries use the same roles.
-- **Theming:** colours are custom properties from the first UI PR, so dark mode is a second set of values.
+- **Theming:** colours are custom properties. `theme.css` holds the light values in `:root` and the same dark values twice: under `:root[data-theme='dark']`, and under `prefers-color-scheme: dark` for `:root:not([data-theme='light'])`. So System follows the OS live with no script, and a browser that reports no preference gets light. A test keeps the two dark blocks identical and checks WCAG AA contrast for the colour pairs the components use.
+- **Settings:** a gear at the top right of both screens opens a Settings modal. It holds Theme (Light, Dark, System; default System) and is where later toggles such as auto-fill and highlights go. Settings are saved as JSON under `sudoku.settings`, through the same storage interface as games. An inline script in `index.html` applies a saved Light or Dark before first paint, so the page never flashes the wrong theme.
 - **Persistence:** `localStorage` behind an async storage interface, because React Native's AsyncStorage is async.
 - **Routing:** none in the MVP. Vite `base` is `/sudoku/` to match the Pages URL.
 
@@ -136,7 +137,7 @@ The MVP is done when you can open the Pages URL on your phone, start a puzzle, c
 | Highlight matching digits     | Requested by Ian. Selecting a cell with a value subtly highlights other cells with the same value. UI only. Must stay distinct from the selection, row/column/box and conflict styles                                                                                                                              |
 | Hint mode                     | First tap highlights the next best cell, second shows technique and digit. If a wrong digit makes the board unsolvable, the hint points at that instead                                                                                                                                                            |
 | Self-solve                    | Step forward or play through                                                                                                                                                                                                                                                                                       |
-| Dark mode                     | Follows the system, with a manual override                                                                                                                                                                                                                                                                         |
+| Dark mode                     | Shipped. Light, Dark or System from the Settings panel, System by default                                                                                                                                                                                                                                          |
 | Techniques, moderate          | Locked candidates, naked and hidden pairs and triples; regrade the puzzle set                                                                                                                                                                                                                                      |
 | Techniques, advanced          | X-Wing, Swordfish, XY-Wing, simple colouring                                                                                                                                                                                                                                                                       |
 | Tutorial tips                 | One per technique, highlighting `evidence` on the live board                                                                                                                                                                                                                                                       |
