@@ -3,15 +3,20 @@ import { createSession, parseValues } from '@sudoku/core';
 import { render, screen, within } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
 import { getCell, getDigitKey } from '../../test/board';
+import type { ActiveGame } from '../game/useCurrentGame';
 import { GameView } from './GameView';
 
 // Row 1 is 5 3 _ _ 7 _ _ _ _, and the solution starts 5 3 4.
 const PUZZLE = '53..7....6..195....98....6.8...6...34..8.3..17...2...6.6....28....419..5....8..79';
 
-const session = () => createSession(parseValues(PUZZLE));
+const game = (): ActiveGame => ({
+    puzzle: PUZZLE,
+    difficulty: 'medium',
+    session: createSession(parseValues(PUZZLE)),
+});
 
 beforeEach(() => {
-    render(<GameView session={session()} />);
+    render(<GameView game={game()} saveFailed={false} onStart={() => {}} />);
 });
 
 describe('board', () => {
@@ -31,6 +36,9 @@ describe('board', () => {
 
     it('is a single tab stop', async () => {
         const user = userEvent.setup();
+
+        await user.tab();
+        expect(screen.getByRole('button', { name: 'New game' })).toHaveFocus();
 
         await user.tab();
         expect(getCell(1, 1)).toHaveFocus();

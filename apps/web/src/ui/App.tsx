@@ -1,10 +1,18 @@
-import { createSession, parseValues } from '@sudoku/core';
-import { PUZZLES } from '@sudoku/core/puzzles';
-import { useState } from 'react';
+import type { GameStorage } from '../game/storage';
+import { useCurrentGame } from '../game/useCurrentGame';
 import { GameView } from './GameView';
+import { StartScreen } from './StartScreen';
 
-export function App() {
-    const [session] = useState(() => createSession(parseValues(PUZZLES.easy[0])));
+interface AppProps {
+    storage: GameStorage;
+    random?: () => number;
+}
 
-    return <GameView session={session} />;
+export function App({ storage, random }: AppProps) {
+    const { game, saveFailed, startGame } = useCurrentGame(storage, random);
+
+    if (game === undefined) return null;
+    if (game === null) return <StartScreen onStart={startGame} />;
+    // The key gives each game its own selection, notes mode and dialogs.
+    return <GameView key={game.puzzle} game={game} saveFailed={saveFailed} onStart={startGame} />;
 }

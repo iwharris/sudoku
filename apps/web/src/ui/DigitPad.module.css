@@ -19,7 +19,11 @@
     font-size: 1.125rem;
 }
 
-.key:active {
+.key:disabled {
+    opacity: 0.45;
+}
+
+.key:enabled:active {
     background: var(--key-pressed);
 }
 
