@@ -31,6 +31,30 @@
     color: var(--pen);
 }
 
+/* Ruled-out notes stay as ghosts, so a player who looked away can still see what changed. */
+.board [data-note] {
+    text-decoration: line-through;
+    opacity: 0.35;
+}
+
+/* Flashes, then fades. Lessons draw a new board for each frame, so this replays on coming back. */
+.board [data-note='struck'] {
+    animation: strike 400ms ease-out both;
+}
+
+@keyframes strike {
+    from {
+        color: var(--error);
+        opacity: 1;
+        text-decoration-color: transparent;
+    }
+
+    40% {
+        color: var(--error);
+        opacity: 1;
+    }
+}
+
 .cross {
     color: var(--pencil);
     font-size: 5cqw;

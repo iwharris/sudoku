@@ -2,7 +2,10 @@ import { afterEach, beforeEach, describe, expect, it } from '@jest/globals';
 import { render, screen, within } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
 import { memoryStorage } from '../../test/memoryStorage';
+import { maskOf, parseBoard } from '@sudoku/core';
+import type { Frame } from '../game/lessons';
 import { App } from './App';
+import { LessonBoard } from './LessonBoard';
 
 const PUZZLE = '53..7....6..195....98....6.8...6...34..8.3..17...2...6.6....28....419..5....8..79';
 
@@ -12,6 +15,7 @@ const lessonCell = (row: number, column: number) =>
     within(screen.getByRole('grid', { name: 'Lesson board' })).getByRole('gridcell', {
         name: new RegExp(`^Row ${row}, column ${column}:`),
     });
+const note = (cell: HTMLElement, digit: number) => within(cell).getByText(String(digit));
 const arrows = () => document.querySelectorAll('svg g[data-from]');
 
 function openAt(hash: string) {
@@ -134,10 +138,10 @@ describe('a lesson', () => {
 
     it('ends the last lesson with Done, back to the list', async () => {
         const user = userEvent.setup();
-        openAt('#learn/naked-single');
-        await screen.findByRole('heading', { name: 'Naked single' });
+        openAt('#learn/hidden-triple');
+        await screen.findByRole('heading', { name: 'Hidden triple' });
 
-        await user.keyboard('{ArrowRight>5/}');
+        await user.keyboard('{ArrowRight>3/}');
         await user.click(button('Done'));
 
         expect(window.location.hash).toBe('#learn');
@@ -151,5 +155,94 @@ describe('a lesson', () => {
 
         window.history.back();
         expect(await screen.findByRole('heading', { name: 'Lessons' })).toBeInTheDocument();
+    });
+});
+
+describe('a moderate lesson', () => {
+    // Pointing: the 1 notes in row 3 outside the top-left box are ruled out in frame 3.
+    it('strikes the notes it rules out, then ghosts them', async () => {
+        const user = userEvent.setup();
+        openAt('#learn/pointing');
+        await screen.findByRole('heading', { name: 'Pointing' });
+
+        await user.click(button('Next'));
+        await user.click(button('Next'));
+        expect(lessonCell(3, 4)).toHaveAccessibleName(/: empty, notes .*; 1 ruled out$/);
+        expect(note(lessonCell(3, 4), 1)).toHaveAttribute('data-note', 'struck');
+
+        await user.click(button('Next'));
+        expect(note(lessonCell(3, 4), 1)).toHaveAttribute('data-note', 'gone');
+    });
+
+    it('draws a new board for each frame, so going back and forward replays it', async () => {
+        const user = userEvent.setup();
+        openAt('#learn/pointing');
+        await screen.findByRole('heading', { name: 'Pointing' });
+
+        await user.click(button('Next'));
+        await user.click(button('Next'));
+        const first = screen.getByRole('grid', { name: 'Lesson board' });
+        await user.click(button('Previous'));
+        await user.click(button('Next'));
+
+        expect(screen.getByRole('grid', { name: 'Lesson board' })).not.toBe(first);
+        expect(note(lessonCell(3, 4), 1)).toHaveAttribute('data-note', 'struck');
+    });
+
+    it('is listed under Moderate', async () => {
+        openAt('#learn');
+        const moderate = await screen.findByRole('region', { name: 'Moderate' });
+        expect(within(moderate).getAllByRole('button')).toHaveLength(6);
+    });
+});
+
+describe('the labels of a lesson board', () => {
+    const frame = (struck: Frame['struck'], gone: Frame['gone']): Frame => ({
+        text: '',
+        marks: new Map(),
+        arrows: [],
+        placed: [],
+        struck,
+        gone,
+    });
+    const withNotes = (mask: number) => {
+        const board = parseBoard('.'.repeat(81));
+        return { ...board, candidates: board.candidates.map((_, cell) => (cell === 0 ? mask : 0)) };
+    };
+
+    it('lists the notes left and the notes ruled out', () => {
+        render(
+            <LessonBoard
+                board={withNotes(maskOf(3, 5, 8))}
+                frame={frame([{ cell: 0, digit: 3 }], [{ cell: 0, digit: 8 }])}
+            />
+        );
+        expect(lessonCell(1, 1)).toHaveAccessibleName(
+            'Row 1, column 1: empty, notes 5; 3 and 8 ruled out'
+        );
+        expect(lessonCell(1, 2)).toHaveAccessibleName('Row 1, column 2: empty');
+    });
+
+    it('says "none" when every note of a cell is ruled out', () => {
+        render(
+            <LessonBoard
+                board={withNotes(maskOf(2, 3))}
+                frame={frame(
+                    [],
+                    [
+                        { cell: 0, digit: 2 },
+                        { cell: 0, digit: 3 },
+                    ]
+                )}
+            />
+        );
+        expect(lessonCell(1, 1)).toHaveAccessibleName(
+            'Row 1, column 1: empty, notes none; 2 and 3 ruled out'
+        );
+    });
+
+    it('lists notes when none are ruled out', () => {
+        render(<LessonBoard board={withNotes(maskOf(3, 5))} frame={frame([], [])} />);
+        expect(lessonCell(1, 1)).toHaveAccessibleName('Row 1, column 1: empty, notes 3, 5');
     });
 });

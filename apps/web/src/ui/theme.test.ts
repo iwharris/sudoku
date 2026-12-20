@@ -101,3 +101,9 @@ describe.each([
         expect(failing).toEqual([]);
     });
 });
+
+it('stops animations for people who ask for reduced motion', () => {
+    expect(css).toMatch(
+        /@media \(prefers-reduced-motion: reduce\) \{[^}]*animation-duration: 0s !important;/
+    );
+});

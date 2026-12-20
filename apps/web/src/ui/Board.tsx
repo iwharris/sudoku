@@ -82,11 +82,23 @@ function Cell({ cell, game, highlight, ref }: CellProps) {
     );
 }
 
-export function Notes({ digits }: { digits: readonly Digit[] }) {
+export type NoteState = 'struck' | 'gone';
+
+interface NotesProps {
+    digits: readonly Digit[];
+    /** Lessons mark the notes they rule out. */
+    states?: ReadonlyMap<Digit, NoteState>;
+}
+
+export function Notes({ digits, states }: NotesProps) {
     return (
         <div className={styles.notes}>
             {digits.map((digit) => (
-                <span key={digit} style={{ gridArea: notePosition(digit) }}>
+                <span
+                    key={digit}
+                    style={{ gridArea: notePosition(digit) }}
+                    data-note={states?.get(digit)}
+                >
                     {digit}
                 </span>
             ))}
