@@ -1,12 +1,22 @@
-import { digitsIn, isGiven, ROWS, type Board, type CellIndex } from '@sudoku/core';
+import {
+    digitsIn,
+    isGiven,
+    ROWS,
+    type Board,
+    type CellDigit,
+    type CellIndex,
+    type Digit,
+} from '@sudoku/core';
 import type { Arrow, Frame } from '../game/lessons';
-import { Notes } from './Board';
+import { listDigits } from '../game/describe';
+import { Notes, type NoteState } from './Board';
 import boardStyles from './Board.module.css';
 import styles from './LessonBoard.module.css';
 
 /** A board to look at, not play on: it marks cells and draws arrows for one frame of a lesson. */
 export function LessonBoard({ board, frame }: { board: Board; frame: Frame }) {
     const placed = new Map(frame.placed.map(({ cell, digit }) => [cell, digit]));
+    const states = noteStates(frame);
     return (
         <div className={styles.frame}>
             <div
@@ -21,11 +31,12 @@ export function LessonBoard({ board, frame }: { board: Board; frame: Frame }) {
                             const value = board.values[cell] || placed.get(cell) || 0;
                             const mark = frame.marks.get(cell);
                             const notes = digitsIn(board.candidates[cell]);
+                            const cellStates = states.get(cell);
                             return (
                                 <div
                                     key={cell}
                                     role="gridcell"
-                                    aria-label={`${describe(cell)}: ${value || 'empty'}`}
+                                    aria-label={`${describe(cell)}: ${value || describeNotes(notes, cellStates)}`}
                                     aria-readonly={isGiven(board, cell)}
                                     className={`${boardStyles.cell} ${styles.cell}`}
                                     data-mark={mark}
@@ -36,7 +47,9 @@ export function LessonBoard({ board, frame }: { board: Board; frame: Frame }) {
                                                 ×
                                             </span>
                                         ) : (
-                                            notes.length > 0 && <Notes digits={notes} />
+                                            notes.length > 0 && (
+                                                <Notes digits={notes} states={cellStates} />
+                                            )
                                         ))}
                                 </div>
                             );
@@ -51,6 +64,29 @@ export function LessonBoard({ board, frame }: { board: Board; frame: Frame }) {
             </svg>
         </div>
     );
+}
+
+/** For each cell, its notes that this frame strikes or earlier frames ruled out. */
+function noteStates({ struck, gone }: Frame): Map<CellIndex, Map<Digit, NoteState>> {
+    const states = new Map<CellIndex, Map<Digit, NoteState>>();
+    const add = (notes: readonly CellDigit[], state: NoteState) => {
+        for (const { cell, digit } of notes) {
+            const cellStates = states.get(cell) ?? new Map<Digit, NoteState>();
+            states.set(cell, cellStates.set(digit, state));
+        }
+    };
+    add(gone, 'gone');
+    add(struck, 'struck');
+    return states;
+}
+
+/** `empty, notes 5; 3 and 8 ruled out`. */
+function describeNotes(notes: readonly Digit[], states?: ReadonlyMap<Digit, NoteState>): string {
+    if (notes.length === 0) return 'empty';
+    const left = notes.filter((digit) => !states?.has(digit));
+    const ruledOut = notes.filter((digit) => states?.has(digit));
+    const shown = `empty, notes ${left.length > 0 ? left.join(', ') : 'none'}`;
+    return ruledOut.length > 0 ? `${shown}; ${listDigits(ruledOut)} ruled out` : shown;
 }
 
 /** How far each end stops short of the centre of its cell, in cells. */

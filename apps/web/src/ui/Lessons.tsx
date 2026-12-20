@@ -96,7 +96,7 @@ export function LessonView({ lesson, onOpen, onList }: LessonViewProps) {
                     All lessons
                 </button>
             </header>
-            <LessonBoard board={board} frame={frames[index]} />
+            <LessonBoard key={index} board={board} frame={frames[index]} />
             <div className={styles.controls}>
                 <p role="status" aria-label="Explanation" className={styles.text}>
                     {frames[index].text}
