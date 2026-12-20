@@ -6,11 +6,22 @@ import { applyMove } from './moves';
 import { isSolved } from './rules';
 import { solve } from './solver';
 import { hiddenSingle } from './techniques/hiddenSingle';
+import { claiming, pointing } from './techniques/lockedCandidates';
 import { nakedSingle } from './techniques/nakedSingle';
 import type { Step, Technique } from './techniques/step';
+import { hiddenPair, hiddenTriple, nakedPair, nakedTriple } from './techniques/subsets';
 
 /** Easiest first. The first technique that applies wins. */
-const TECHNIQUES: readonly Technique[] = [hiddenSingle, nakedSingle];
+const TECHNIQUES: readonly Technique[] = [
+    hiddenSingle,
+    nakedSingle,
+    pointing,
+    claiming,
+    nakedPair,
+    hiddenPair,
+    nakedTriple,
+    hiddenTriple,
+];
 
 /**
  * The easiest deduction available, or null if no known technique applies or the board can't

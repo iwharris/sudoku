@@ -8,13 +8,13 @@ import { applyMove } from './moves';
 import { PUZZLES } from './puzzles';
 import { solve } from './solver';
 import { applyStep, nextStep, solveSteps } from './steps';
-import { PUZZLE, SOLUTION } from './testing/fixtures';
+import { TECHNIQUE_LEVELS } from './techniques/levels';
+import { NEEDS_FALLBACK, PUZZLE, SOLUTION } from './testing/fixtures';
 
-/** A hard puzzle played until no known technique applies, with complete notes. */
+/** A puzzle played with complete notes until no known technique applies. */
 function stalledBoard() {
-    let board = parseBoard(PUZZLES.hard[0]);
+    let board = applyMove(parseBoard(NEEDS_FALLBACK), { type: 'fillCandidates' });
     for (let step = nextStep(board); step; step = nextStep(board)) board = applyStep(board, step);
-    board = applyMove(board, { type: 'fillCandidates' });
 
     const solution = solve(board.values)!;
     const cell = CELLS.find((index) => board.values[index] === 0)!;
@@ -45,9 +45,14 @@ describe('nextStep', () => {
         const { board, cell, answer } = stalledBoard();
         const wrong = digitsIn(board.candidates[cell]).filter((digit) => digit !== answer);
 
-        expect(nextStep(eliminate(board, cell, wrong))!.placements).toEqual([
-            { cell, digit: answer },
-        ]);
+        const solution = solve(board.values)!;
+        const step = nextStep(eliminate(board, cell, wrong));
+
+        expect(nextStep(board)).toBeNull();
+        expect(step?.placements).toHaveLength(1);
+        for (const { cell: placed, digit } of step!.placements) {
+            expect(digit).toBe(solution[placed]);
+        }
     });
 
     it('ignores notes that rule out the right digit', () => {
@@ -55,8 +60,10 @@ describe('nextStep', () => {
         const others = digitsIn(board.candidates[cell]).filter((digit) => digit !== answer);
         const misled = eliminate(board, cell, [answer, ...others.slice(1)]);
 
+        const noNotes = { ...misled, candidates: misled.candidates.map(() => 0) };
+
         expect(digitsIn(misled.candidates[cell])).toHaveLength(1);
-        expect(nextStep(misled)).toBeNull();
+        expect(nextStep(misled)).toEqual(nextStep(noNotes));
     });
 
     it('ignores notes that are incomplete', () => {
@@ -118,4 +125,14 @@ describe('applyStep', () => {
         expect(digitsIn(board.candidates[3])).toEqual([2, 6]);
         expect(digitsIn(after.candidates[3])).toEqual([6]);
     });
+});
+
+it('uses a moderate technique on every Hard puzzle', () => {
+    for (const text of PUZZLES.hard) {
+        const used = [...solveSteps(parseBoard(text))].map((step) => step.technique);
+        expect(used).not.toContain('fallback');
+        expect(used.some((id) => id !== 'fallback' && TECHNIQUE_LEVELS[id] === 'moderate')).toBe(
+            true
+        );
+    }
 });
