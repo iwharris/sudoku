@@ -31,6 +31,8 @@ describe('getHint', () => {
 
         expect(hint).toMatchObject({ type: 'step' });
         expect(hint?.type === 'step' && hint.step.placements.length).toBeGreaterThan(0);
+        expect(hint?.type === 'step' && hint.via?.placements).toEqual([]);
+        expect(hint?.type === 'step' && hint.via?.eliminations.length).toBeGreaterThan(0);
     });
 
     it('falls back to the solution when no technique applies', () => {
@@ -40,6 +42,7 @@ describe('getHint', () => {
         }
 
         expect(getHint(board)).toMatchObject({ type: 'step', step: { technique: 'fallback' } });
+        expect(getHint(board)).not.toHaveProperty('via');
     });
 
     it.each([

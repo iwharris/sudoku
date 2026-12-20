@@ -11,17 +11,21 @@ export type Hint =
     | { readonly type: 'mistake'; readonly mistake: CellDigit }
     /**
      * The next deduction that places a digit, or a `fallback` if no known technique leads to one.
-     * Steps that only rule out notes on the way there are skipped.
+     * `via` is the last step that only ruled out notes on the way there, which freed the cell. A
+     * fallback has none, since no removal led to it.
      */
-    | { readonly type: 'step'; readonly step: Step };
+    | { readonly type: 'step'; readonly step: Step; readonly via?: Step };
 
 /**
  * What to tell a player who is stuck, or null if the board is solved or its givens have no
  * solution. Reasons from `board.candidates` under the same conditions as `nextStep`.
  */
 export function getHint(board: Board): Hint | null {
+    let via: Step | undefined;
     for (const step of solveSteps(board)) {
-        if (step.placements.length > 0) return { type: 'step', step };
+        if (step.placements.length === 0) via = step;
+        else if (via && step.technique !== 'fallback') return { type: 'step', step, via };
+        else return { type: 'step', step };
     }
 
     const mistake = findMistake(board);
