@@ -1,6 +1,6 @@
 # Sudoku
 
-See `README.md` for the layout and commands.
+See `README.md` for the layout and commands, and `docs/scope.md` for the design, decisions and planned features. Read the scope before building a feature, and update it in the same pull request when a feature ships or a decision changes.
 
 ## Work in a worktree
 
