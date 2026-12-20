@@ -5,7 +5,7 @@ import { join } from 'node:path';
 
 type Declarations = Record<string, string>;
 
-const css = readFileSync(join(process.cwd(), 'src/ui/theme.css'), 'utf8');
+const css = readFileSync(join(__dirname, 'theme.css'), 'utf8');
 
 /** The declarations of the first rule whose selector is exactly `selector`. */
 function rule(selector: string): Declarations {
