@@ -1,0 +1,179 @@
+# Sudoku: project scope
+
+Status, 2026-12-19: the MVP is complete. PRs 1 to 8 are merged in [iwharris/sudoku](https://github.com/iwharris/sudoku) and deployed to [ianharris.io/sudoku](https://ianharris.io/sudoku/). Nothing from the "After MVP" list has been started.
+
+## Decisions
+
+| Area        | Decision                                                       | By                                          |
+| ----------- | -------------------------------------------------------------- | ------------------------------------------- |
+| Repo        | `iwharris/sudoku`, public, MIT                                 | Ian chose public; name and license proposed |
+| Web UI      | React DOM + Vite                                               | Ian                                         |
+| Styling     | CSS Modules + CSS custom properties, no component library      | Ian                                         |
+| MVP puzzles | Bundled static set, by difficulty                              | Ian                                         |
+| Hosting     | GitHub Pages, published by GitHub Actions                      | Ian                                         |
+| Tests       | Jest + React Testing Library, 80% coverage gate                | Ian                                         |
+| Workspace   | npm workspaces, no Nx or Turborepo                             | Proposed                                    |
+| Lint/format | `@iwharris/eslint-config` 2.x, `@iwharris/prettier-config`     | Proposed                                    |
+| App state   | `useSyncExternalStore` over the core session, no state library | Proposed                                    |
+
+## Structure
+
+```
+packages/core   pure TS, zero runtime deps, no React or DOM
+apps/web        Vite + React DOM
+  src/game      hooks, selection and input mode, storage port; no DOM imports
+  src/ui        components and CSS Modules
+apps/native     later (Expo)
+```
+
+- `core` compiles with `lib: ["ES2022"]` and no `DOM` lib, so a browser dependency fails typecheck.
+- `core` is consumed as TS source through workspace `exports`. Vite, Jest and Metro can all transpile it, so there is no build step unless it gets published to npm.
+- `src/game` is kept free of DOM imports by a lint rule. It becomes its own package when the native app starts, not before.
+
+## Core library
+
+### Model
+
+```ts
+type Digit = 1 | 2 | 3 | 4 | 5 | 6 | 7 | 8 | 9;
+type CellIndex = number; // 0..80, row-major
+type CandidateMask = number; // 9-bit set
+
+interface Board {
+    readonly givens: readonly (Digit | 0)[];
+    readonly values: readonly (Digit | 0)[]; // includes givens
+    readonly candidates: readonly CandidateMask[]; // the player's notes
+}
+
+type Move =
+    | { type: 'setValue'; cell: CellIndex; digit: Digit }
+    | { type: 'clearValue'; cell: CellIndex }
+    | { type: 'toggleCandidate'; cell: CellIndex; digit: Digit }
+    | { type: 'eliminate'; targets: readonly { cell: CellIndex; digit: Digit }[] }
+    | { type: 'fillCandidates' };
+```
+
+Boards are immutable and `applyMove(board, move)` is pure. Rows, columns, boxes and peers are precomputed tables, and all logic iterates over houses rather than doing row/column arithmetic. Only classic 9x9 is in scope, but this avoids hardcoding it everywhere.
+
+### Session API
+
+```ts
+interface GameSession {
+    getSnapshot(): GameState; // board, status, conflicts, canUndo, canRedo
+    subscribe(listener: () => void): () => void;
+    dispatch(move: Move): void;
+    undo(): void;
+    redo(): void;
+    serialize(): SavedGame;
+}
+```
+
+- This is the only stateful object in the library, and any UI can bind to it.
+- Undo/redo holds references to immutable boards. Placing a digit and pruning it from peer notes is one move, so one undo restores both.
+- `SavedGame` is versioned and stores the starting board, the move log and the current board. If a replay fails after a format change, the player loses undo history rather than the game, and a new history starts from the saved board.
+
+### Solvers
+
+There are two, with different jobs:
+
+1. **Backtracking.** Bitmask search with fewest-candidates-first. Gives the solution, detects unsolvable boards, and checks uniqueness by stopping at two solutions.
+2. **Step solver.** Runs an ordered list of human techniques and returns the first that applies.
+
+```ts
+interface Step {
+    technique: TechniqueId;
+    placements: readonly { cell: CellIndex; digit: Digit }[];
+    eliminations: readonly { cell: CellIndex; digit: Digit }[];
+    evidence: Evidence; // cells, houses and candidates that justify the step
+}
+
+function nextStep(board: Board): Step | null;
+function solveSteps(board: Board): Iterable<Step>;
+```
+
+`Step` is the main design bet. Hints, self-solve, difficulty grading and tutorials all consume it:
+
+- A hint is `nextStep`, partly revealed.
+- Self-solve applies `solveSteps` one at a time. If the known techniques stall, it emits a placement from the backtracking solution, tagged `fallback`. Any board with a unique solution can therefore be solved in discrete turns from the first version, and fallbacks become rarer as techniques are added.
+- Difficulty is the hardest technique a puzzle needs.
+- A tutorial tip is a text template per technique, filled from `evidence`. Copy stays in the app and the library returns only data.
+
+## Web app
+
+- **Phone, portrait:** full-width board, then toolbar, then a 9-key digit pad. Cells are not inputs, so the OS keyboard never opens.
+- **Wide screens:** board on the left, controls on the right.
+- **Keyboard:** arrows, 1-9, N for notes, Backspace, Ctrl/Cmd+Z and Shift+Ctrl/Cmd+Z.
+- **Accessibility:** `role="grid"` with roving tabindex and labelled cells. RTL queries use the same roles.
+- **Theming:** colours are custom properties from the first UI PR, so dark mode is a second set of values.
+- **Persistence:** `localStorage` behind an async storage interface, because React Native's AsyncStorage is async.
+- **Routing:** none in the MVP. Vite `base` is `/sudoku/` to match the Pages URL.
+
+## Delivery
+
+One PR per row. Each includes its tests. PR numbers below match GitHub. Dependent PRs are linked as a [GitHub stack](https://docs.github.com/en/pull-requests/reference/stacked-pull-requests), which Ian asked for so he can move between reviews in the UI. Merging a PR also merges every open PR below it, and GitHub then rebases and retargets the rest.
+
+### MVP: play a full puzzle on your phone
+
+| PR  | Scope                                                                                     |
+| --- | ----------------------------------------------------------------------------------------- |
+| 1   | Workspace scaffold, lint, Jest, CI, Pages deploy of a placeholder page                    |
+| 2   | core: board model, parse/format, conflicts, win detection                                 |
+| 3   | core: moves, notes, session, undo/redo, save format                                       |
+| 4   | core: backtracking solver and uniqueness check                                            |
+| 5   | core: step solver with naked and hidden singles; puzzle generation script and bundled set |
+| 6   | web: board, selection, digit pad, keyboard, conflict highlighting, responsive layout      |
+| 7   | web: notes mode, undo/redo controls                                                       |
+| 8   | web: new game by difficulty, autosave and resume, win dialog                              |
+
+The MVP is done when you can open the Pages URL on your phone, start a puzzle, close the tab, resume and finish it.
+
+### After MVP, independently shippable
+
+| Feature                       | Notes                                                                                                                                                                                                                                                                                                              |
+| ----------------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------ |
+| Auto-fill candidates          | Requested by Ian. A toggle that fills notes in every unsolved cell with its possible digits and keeps them up to date as the board changes. The `fillCandidates` move from PR 3 only fills once, and placing a digit only removes notes, so clearing or replacing a digit needs new core work. See open question 5 |
+| Highlight row, column and box | Requested by Ian. Selecting a cell subtly highlights the other cells in its row, column and 3x3 box. UI only, using `PEERS`                                                                                                                                                                                        |
+| Highlight matching digits     | Requested by Ian. Selecting a cell with a value subtly highlights other cells with the same value. UI only. Must stay distinct from the selection, row/column/box and conflict styles                                                                                                                              |
+| Hint mode                     | First tap highlights the next best cell, second shows technique and digit. If a wrong digit makes the board unsolvable, the hint points at that instead                                                                                                                                                            |
+| Self-solve                    | Step forward or play through                                                                                                                                                                                                                                                                                       |
+| Dark mode                     | Follows the system, with a manual override                                                                                                                                                                                                                                                                         |
+| Techniques, moderate          | Locked candidates, naked and hidden pairs and triples; regrade the puzzle set                                                                                                                                                                                                                                      |
+| Techniques, advanced          | X-Wing, Swordfish, XY-Wing, simple colouring                                                                                                                                                                                                                                                                       |
+| Tutorial tips                 | One per technique, highlighting `evidence` on the live board                                                                                                                                                                                                                                                       |
+| Offline / installable PWA     | Manifest and service worker                                                                                                                                                                                                                                                                                        |
+| Expo app                      | New views over `core` and `src/game`                                                                                                                                                                                                                                                                               |
+
+Not planned: accounts, sync, leaderboards, variants, on-device generation.
+
+## Testing and CI
+
+- Pull requests run lint, typecheck, tests with coverage, and build. Merges to the default branch deploy to Pages.
+- Jest `coverageThreshold` is 80% for lines, branches, functions and statements, per package. `collectCoverageFrom` covers all of `src`, so files no test imports count as 0% instead of being skipped.
+- Core invariants run across the whole bundled puzzle set:
+    - Undoing every move returns the original board.
+    - No step eliminates or contradicts a digit in the known solution.
+    - `solveSteps` always ends at the backtracking solution.
+- Web tests drive the UI through RTL by role. jsdom does no layout, so responsive behaviour is not covered by Jest. UI PRs need a look on a real phone.
+
+## Constraints worth knowing
+
+- **PR previews come from CI (PR 10).** Each push to a PR builds the app as one HTML file and links it as "View deployment". Ian confirmed that the app runs there and that a saved game survives closing the tab. The link needs a GitHub sign-in, expires after 7 days, and each push makes a new one, so a saved game may not carry over between pushes.
+- **Branch protection.** The "Protect master" ruleset requires the CI `check` job to pass, blocks force pushes and deletion, and has no bypass. It does not require a PR or approvals, but CI only runs on PRs and on `master`, so in practice every change needs a PR. PRs that Claude opens are authored as Ian, and GitHub does not let authors approve their own. Renaming the `check` job means updating the ruleset too, or nothing can merge.
+- **Puzzle licensing.** The repo is public, so the set is generated by our own script, not copied from a site.
+- **Initial grading is coarse.** With only singles implemented, Easy and Medium are singles-only, split at 34 clues, and Hard is everything else. It is regraded when the moderate techniques land. The set has 100 puzzles per difficulty and is rebuilt with `npm run puzzles -w @sudoku/core`.
+- **TypeScript is pinned to 6.0.x.** `@iwharris/eslint-config` 2.0.1 peers on `<6.1.0`, so TypeScript 7 needs a release of that first.
+- **Agents work in git worktrees (PR 11).** Start local sessions with `claude --worktree <name>`. `CLAUDE.md` has the rules, and a hook refuses Claude's file edits in the main checkout and in worktrees without `npm ci`. Cloud sessions are exempt.
+- **The site is on a custom domain.** Pages is enabled with GitHub Actions as its source. `iwharris.github.io/sudoku` redirects to `ianharris.io/sudoku`, and the `/sudoku/` base path is the same on both.
+- **Jest and Vite do not share a transform.** Jest uses `@swc/jest`, with `tsc --noEmit` as a separate CI step. `import.meta.env` stays in the entry file, since Jest's CommonJS mode cannot parse it.
+- **React version.** Expo SDKs pin React through React Native, so web and native must move together once the native app exists ([Atomic Object](https://spin.atomicobject.com/upgrade-expo-monorepo/)). Expo supports npm workspaces and configures Metro for monorepos automatically from SDK 52 ([Expo docs](https://docs.expo.dev/guides/monorepos/)).
+- **`typescript-starter` is not the base.** It still uses ESLint 7, `.eslintrc` and an ES5 target. The scaffold uses the 2.x flat config, adding browser globals and React hooks rules, and turning off core `no-unused-vars`, which misreports TypeScript type signatures.
+
+## Open questions
+
+Each has a default, used unless Ian says otherwise.
+
+1. **Wrong digits that break no rule yet.** Default: only rule conflicts are highlighted live. Comparing with the solution is an explicit "Check" action, added after the MVP.
+2. **Whose notes do hints use?** Default: the player's notes if every empty cell has some and none rules out the correct digit. Otherwise candidates are computed fresh.
+3. **Publish `core` to npm?** Default: no, keep it private to the workspace.
+4. **Timer and stats?** Default: not in scope.
+5. **What happens to the player's own notes under auto-fill?** Default: a digit the player removes by hand stays removed while the toggle is on, and turning it off brings back the notes they had before.

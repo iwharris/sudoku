@@ -9,6 +9,8 @@ A web-based sudoku app in TypeScript and React.
 
 `core` is consumed as TypeScript source through its `exports`, so it has no build step.
 
+The design, decisions and planned features are in [docs/scope.md](docs/scope.md).
+
 ## Development
 
 Needs the Node version in `.nvmrc`.
