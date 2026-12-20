@@ -12,6 +12,7 @@
     --highlighter: #ffe45c;
     --peer: #edf1f5;
     --match: #d3e2ff;
+    --hint: #c3efcd;
     --error: #b5122b;
     --error-paper: #ffe1e4;
     --key: #ffffff;
@@ -35,6 +36,7 @@
     --highlighter: #4d4113;
     --peer: #222c35;
     --match: #233a5e;
+    --hint: #1d4a31;
     --error: #ff8f9b;
     --error-paper: #431d24;
     --key: #1a222a;
@@ -56,6 +58,7 @@
         --highlighter: #4d4113;
         --peer: #222c35;
         --match: #233a5e;
+        --hint: #1d4a31;
         --error: #ff8f9b;
         --error-paper: #431d24;
         --key: #1a222a;

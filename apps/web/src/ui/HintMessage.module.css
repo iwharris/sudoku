@@ -1,0 +1,13 @@
+.message {
+    /* Two lines, so the second part of a hint never moves the layout. */
+    min-height: 2.5rem;
+    margin: 0;
+    font-size: 0.875rem;
+    line-height: 1.25rem;
+}
+
+/* Out of the flow rather than hidden, so that it stays a live region. */
+.message:empty {
+    position: absolute;
+    min-height: 0;
+}

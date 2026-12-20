@@ -17,6 +17,14 @@
     padding: 0.5rem var(--gutter) var(--bottom);
 }
 
+/* A hint's message goes under the pad, so nothing moves unless the screen is too short for it.
+   Then the board shrinks by its height and gap, rather than the message falling off the screen. */
+@media not all and (min-aspect-ratio: 1/1) {
+    .layout:has(.controls [role='status']:not(:empty)) {
+        --board-size: min(100vw - 2 * var(--gutter), 100dvh - 14.75rem - var(--bottom), 40rem);
+    }
+}
+
 .header {
     display: flex;
     gap: 0.625rem;

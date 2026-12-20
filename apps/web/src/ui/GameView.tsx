@@ -8,6 +8,7 @@ import { Dialog } from './Dialog';
 import { DIFFICULTY_NAMES, DifficultyPicker } from './DifficultyPicker';
 import { DigitPad } from './DigitPad';
 import styles from './GameView.module.css';
+import { HintMessage } from './HintMessage';
 import { SettingsButton, SettingsDialog } from './Settings';
 import { ShortcutsDialog } from './Shortcuts';
 import { Toolbar } from './Toolbar';
@@ -66,6 +67,7 @@ export function GameView({
                     notes={game.notesMode}
                     onDigit={game.enterDigit}
                 />
+                <HintMessage hint={game.hint} />
             </fieldset>
             {saveFailed && (
                 <p role="status" className={styles.warning}>

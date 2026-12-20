@@ -1,0 +1,59 @@
+import { describe, expect, it } from '@jest/globals';
+import type { Board, CellIndex } from './board';
+import type { Digit } from './digits';
+import { parseBoard } from './format';
+import { getHint } from './hint';
+import { applyMove } from './moves';
+import { PUZZLES } from './puzzles';
+import { applyStep, nextStep } from './steps';
+import { PUZZLE, SOLUTION } from './testing/fixtures';
+
+const place = (board: Board, cell: CellIndex, digit: Digit) =>
+    applyMove(board, { type: 'setValue', cell, digit });
+
+describe('getHint', () => {
+    it('gives the next step', () => {
+        const board = parseBoard(PUZZLE);
+
+        expect(getHint(board)).toEqual({ type: 'step', step: nextStep(board) });
+    });
+
+    it('falls back to the solution when no technique applies', () => {
+        let board = parseBoard(PUZZLES.hard[0]);
+        for (let step = nextStep(board); step; step = nextStep(board)) {
+            board = applyStep(board, step);
+        }
+
+        expect(getHint(board)).toMatchObject({ type: 'step', step: { technique: 'fallback' } });
+    });
+
+    it.each([
+        ['breaks no rule', 1],
+        ['conflicts', 5],
+    ] as const)('points at a wrong digit that %s', (_, digit) => {
+        const board = place(place(parseBoard(PUZZLE), 3, 6), 2, digit);
+
+        expect(getHint(board)).toEqual({ type: 'mistake', mistake: { cell: 2, digit } });
+    });
+
+    it('points at a wrong digit on a full board', () => {
+        const board = place(parseBoard(`${PUZZLE.slice(0, 3)}${SOLUTION.slice(3)}`), 2, 1);
+
+        expect(getHint(board)).toEqual({ type: 'mistake', mistake: { cell: 2, digit: 1 } });
+    });
+
+    it('accepts any digit that still leaves a solution', () => {
+        const empty = parseBoard('.'.repeat(81));
+
+        for (const digit of [1, 2] as const) {
+            expect(getHint(place(empty, 0, digit))).toMatchObject({ type: 'step' });
+        }
+    });
+
+    it.each([
+        ['is solved', SOLUTION],
+        ['has givens with no solution', `531${PUZZLE.slice(3)}`],
+    ])('returns null when the board %s', (_, text) => {
+        expect(getHint(parseBoard(text))).toBeNull();
+    });
+});

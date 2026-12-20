@@ -31,6 +31,9 @@ export function Toolbar({ game }: { game: Game }) {
             >
                 Notes
             </button>
+            <button type="button" className={styles.tool} onClick={game.showHint}>
+                Hint
+            </button>
         </div>
     );
 }
