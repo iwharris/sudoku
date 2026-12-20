@@ -1,4 +1,5 @@
 import {
+    applyStep,
     BOXES,
     COLUMNS,
     HOUSES_OF,
@@ -59,6 +60,66 @@ export const LESSONS: readonly Lesson[] = [
         position:
             '.23.1.6...975.6..35..3........26.9....8...3....9+873.......+52..14+7+21+3856+9..5.4.83+2',
     },
+    {
+        slug: 'pointing',
+        technique: 'pointing',
+        level: 'moderate',
+        title: 'Pointing',
+        summary: 'A digit confined to one row or column of a box.',
+        intro: 'Sometimes every note for a digit in a box lies along one row or column. The box’s copy of that digit has to go somewhere on that line, so no other cell of the line, outside the box, can hold it.',
+        position:
+            '+7.64..9..9.23............7.61.7..+25+9..56.24+1+7+27...5+683.2........+6...97.8..7..61..:',
+    },
+    {
+        slug: 'claiming',
+        technique: 'claiming',
+        level: 'moderate',
+        title: 'Claiming',
+        summary: 'A digit confined to one box within a row or column.',
+        intro: 'Sometimes every note for a digit in a row or column falls inside one box. The line’s copy of that digit has to go in that box, so no other cell of the box can hold it.',
+        position:
+            '9.+3.1+5+7..5+6+482+7+3...17.3+95..7+382+64.+5...1+5+9+86+3+7+6..1+732+84..6.5.87.....86+4.3....4..+65:',
+    },
+    {
+        slug: 'naked-pair',
+        technique: 'nakedPair',
+        level: 'moderate',
+        title: 'Naked pair',
+        summary: 'Two cells in a house that hold only the same two digits.',
+        intro: 'When two cells of a row, column or box have only the same two notes, those two digits must fill those two cells, one each. No other cell of the house can hold either of them.',
+        position:
+            '...2....6..1....856.5817..+9.1....5.+7+56.798.2...7+1..+69+8...4718.337.+5+8+29..1..+9+36..+2:',
+    },
+    {
+        slug: 'hidden-pair',
+        technique: 'hiddenPair',
+        level: 'moderate',
+        title: 'Hidden pair',
+        summary: 'Two digits that fit in only the same two cells of a house.',
+        intro: 'When two digits fit in only the same two cells of a row, column or box, those cells must hold those digits, one each. Any other notes in the two cells can go.',
+        position:
+            '..91..2..8...72..6..2....4.9..6.8.3...3+2..8...8.7+34..9.9+8...3..4..82...5..7..64..:',
+    },
+    {
+        slug: 'naked-triple',
+        technique: 'nakedTriple',
+        level: 'moderate',
+        title: 'Naked triple',
+        summary: 'Three cells in a house that hold only three digits between them.',
+        intro: 'A naked pair works with three cells too. When three cells of a house hold only three digits between them, even if no cell has all three, those digits must fill those cells. No other cell of the house can hold them.',
+        position:
+            '..+42.18......4..9...6...5+145+89...+63+1.67.8.42+9.4....7+586.8...1...7..3....+4.56.7.+8.:312,221,222,322,223,332,265,266',
+    },
+    {
+        slug: 'hidden-triple',
+        technique: 'hiddenTriple',
+        level: 'moderate',
+        title: 'Hidden triple',
+        summary: 'Three digits that fit in only the same three cells of a house.',
+        intro: 'A hidden pair works with three digits too. When three digits fit in only the same three cells of a house, those cells must hold them, and any other notes in the three cells can go.',
+        position:
+            '.1+3.+7.96...46+18.....5.2........5.1..1+58...4.7..9.8+1.......4.3..+5.+21+376...31....5.:419,519,931,932,434,436,338,738,838,339,839,646',
+    },
 ];
 
 /**
@@ -80,6 +141,10 @@ export interface Frame {
     readonly arrows: readonly Arrow[];
     /** Digits the lesson has filled in so far, which the board doesn't hold. */
     readonly placed: readonly CellDigit[];
+    /** Notes this frame rules out, which animate away. */
+    readonly struck: readonly CellDigit[];
+    /** Notes earlier frames ruled out, shown as ghosts. */
+    readonly gone: readonly CellDigit[];
 }
 
 export interface WalkThrough {
@@ -94,10 +159,35 @@ export function walkThrough(lesson: Lesson): WalkThrough {
     if (step?.technique !== lesson.technique) {
         throw new Error(`The example for ${lesson.title} doesn’t start with a ${lesson.title}`);
     }
-    const intro: Frame = { text: lesson.intro, marks: new Map(), arrows: [], placed: [] };
-    const frames =
-        step.technique === 'hiddenSingle' ? hiddenSingle(board, step) : nakedSingle(board, step);
-    return { board, frames: [intro, ...frames] };
+    const intro = frame(lesson.intro, new Map());
+    return { board, frames: [intro, ...framesFor(board, step, lesson.title)] };
+}
+
+function framesFor(board: Board, step: Step, title: string): Frame[] {
+    switch (step.technique) {
+        case 'hiddenSingle':
+            return hiddenSingle(board, step);
+        case 'nakedSingle':
+            return nakedSingle(board, step);
+        case 'pointing':
+        case 'claiming':
+            return lockedCandidates(board, step, title);
+        case 'nakedPair':
+        case 'nakedTriple':
+        case 'hiddenPair':
+        case 'hiddenTriple':
+            return subset(board, step, title);
+        case 'fallback':
+            throw new Error(`The example for ${title} needs a digit from the solution`);
+    }
+}
+
+function frame(
+    text: string,
+    marks: ReadonlyMap<CellIndex, Mark>,
+    extra: Partial<Frame> = {}
+): Frame {
+    return { text, marks: new Map(marks), arrows: [], placed: [], struck: [], gone: [], ...extra };
 }
 
 function hiddenSingle(board: Board, step: Step): Frame[] {
@@ -114,6 +204,8 @@ function hiddenSingle(board: Board, step: Step): Frame[] {
             marks: new Map(marks),
             arrows: [],
             placed: [],
+            struck: [],
+            gone: [],
         },
     ];
 
@@ -126,6 +218,8 @@ function hiddenSingle(board: Board, step: Step): Frame[] {
             marks: new Map(marks),
             arrows: arrowsFrom(source, blocker, cells),
             placed: [],
+            struck: [],
+            gone: [],
         });
     }
 
@@ -135,6 +229,8 @@ function hiddenSingle(board: Board, step: Step): Frame[] {
         marks,
         arrows: [],
         placed: [placement],
+        struck: [],
+        gone: [],
     });
     return frames;
 }
@@ -199,6 +295,8 @@ function nakedSingle(board: Board, step: Step): Frame[] {
             marks: new Map(marks),
             arrows: [],
             placed: [],
+            struck: [],
+            gone: [],
         },
     ];
 
@@ -220,6 +318,8 @@ function nakedSingle(board: Board, step: Step): Frame[] {
             marks: new Map(marks),
             arrows: arrowsTo(cell, house, sources),
             placed: [],
+            struck: [],
+            gone: [],
         });
     }
 
@@ -229,8 +329,84 @@ function nakedSingle(board: Board, step: Step): Frame[] {
         marks,
         arrows: [],
         placed: [placement],
+        struck: [],
+        gone: [],
     });
     return frames;
+}
+
+/** Pointing and claiming: a digit confined to where two houses cross. */
+function lockedCandidates(board: Board, step: Step, title: string): Frame[] {
+    const [from, to] = step.evidence.houses;
+    const [{ digit }] = step.evidence.candidates;
+    const [fromName, toName] = [describeHouse(from), describeHouse(to)];
+    const marks = new Map<CellIndex, Mark>(from.cells.map((cell) => [cell, 'house']));
+    for (const cell of step.evidence.cells) marks.set(cell, 'source');
+    const look = frame(
+        `Look at the ${digit}s in ${fromName}. Every note for ${digit} there is in ${toName}.`,
+        marks
+    );
+
+    for (const cell of to.cells) if (!marks.has(cell)) marks.set(cell, 'house');
+    const strike = frame(
+        `So the ${digit} for ${fromName} has to go in ${toName}, and no other cell of ${toName} can be ${digit}. That rules out ${notes(step.eliminations.length)}.`,
+        marks,
+        { struck: step.eliminations }
+    );
+    return [look, strike, placeFreed(board, step, title, marks)];
+}
+
+/** Naked and hidden pairs and triples. */
+function subset(board: Board, step: Step, title: string): Frame[] {
+    const [house] = step.evidence.houses;
+    const name = describeHouse(house);
+    const digits = [...new Set(step.evidence.candidates.map(({ digit }) => digit))].sort(
+        (a, b) => a - b
+    );
+    const size = step.evidence.cells.length === 2 ? 'two' : 'three';
+    const naked = step.technique === 'nakedPair' || step.technique === 'nakedTriple';
+    const marks = new Map<CellIndex, Mark>(house.cells.map((cell) => [cell, 'house']));
+    for (const cell of step.evidence.cells) marks.set(cell, 'source');
+
+    const look = frame(
+        naked
+            ? `Look at ${name}. These ${size} cells hold only ${listDigits(digits)} between them.`
+            : `In ${name}, the ${listDigits(digits)} fit in only these ${size} cells.`,
+        marks
+    );
+    const strike = frame(
+        naked
+            ? `Those ${size} digits have to fill these cells, so no other cell of ${name} can be ${listDigits(digits, 'or')}. That rules out ${notes(step.eliminations.length)}.`
+            : `So these cells have to hold the ${listDigits(digits)}, and their other notes can go. That rules out ${notes(step.eliminations.length)}.`,
+        marks,
+        { struck: step.eliminations }
+    );
+    return [look, strike, placeFreed(board, step, title, marks)];
+}
+
+/** The single that the step's removals leave, with those notes ghosted. */
+function placeFreed(
+    board: Board,
+    step: Step,
+    title: string,
+    marks: ReadonlyMap<CellIndex, Mark>
+): Frame {
+    const single = nextStep(applyStep(board, step));
+    if (single?.technique !== 'hiddenSingle' && single?.technique !== 'nakedSingle') {
+        throw new Error(`The example for ${title} isn’t followed by a single`);
+    }
+    const [placement] = single.placements;
+    const { cell, digit } = placement;
+    const answer = new Map(marks).set(cell, 'answer');
+    const text =
+        single.technique === 'hiddenSingle'
+            ? `With those notes gone, ${describeCell(cell)} is the only place left for the ${digit} in ${describeHouse(single.evidence.houses[0])}.`
+            : `With those notes gone, ${describeCell(cell)} has only one note left: ${digit}.`;
+    return frame(text, answer, { placed: [placement], gone: step.eliminations });
+}
+
+function notes(count: number): string {
+    return count === 1 ? 'one note' : `${count} notes`;
 }
 
 function count(cells: number): string {

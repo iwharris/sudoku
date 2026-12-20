@@ -1,5 +1,13 @@
 import { describe, expect, it } from '@jest/globals';
-import { hasUniqueSolution, nextStep, parsePosition, PEERS, type Digit } from '@sudoku/core';
+import {
+    applyStep,
+    hasUniqueSolution,
+    nextStep,
+    parsePosition,
+    PEERS,
+    TECHNIQUE_LEVELS,
+    type Digit,
+} from '@sudoku/core';
 import { LESSONS, walkThrough, type Lesson } from './lessons';
 
 const byTechnique = (technique: Lesson['technique']) =>
@@ -15,10 +23,29 @@ describe.each(LESSONS.map((lesson) => [lesson.title, lesson] as const))('%s', (_
         expect(nextStep(board)?.technique).toBe(lesson.technique);
     });
 
-    it('starts with the introduction and ends by placing the step’s digit', () => {
-        expect(frames[0]).toEqual({ text: lesson.intro, marks: new Map(), arrows: [], placed: [] });
-        expect(last.placed).toEqual(nextStep(board)!.placements);
+    it('starts with the introduction', () => {
+        expect(frames[0]).toEqual({
+            text: lesson.intro,
+            marks: new Map(),
+            arrows: [],
+            placed: [],
+            struck: [],
+            gone: [],
+        });
+    });
+
+    it('ends by placing the first digit the step leads to', () => {
+        const step = nextStep(board)!;
+        const expected =
+            step.placements.length > 0
+                ? step.placements
+                : nextStep(applyStep(board, step))!.placements;
+        expect(last.placed).toEqual(expected);
         expect(last.marks.get(last.placed[0].cell)).toBe('answer');
+    });
+
+    it('sits at the level of its technique', () => {
+        expect(lesson.level).toBe(TECHNIQUE_LEVELS[lesson.technique]);
     });
 
     it('draws arrows from digits on the board', () => {
@@ -125,4 +152,58 @@ describe('walkThrough', () => {
         const slugs = LESSONS.map((lesson) => lesson.slug);
         expect(new Set(slugs).size).toBe(slugs.length);
     });
+});
+
+const MODERATE = LESSONS.filter((lesson) => lesson.level === 'moderate');
+
+it('has a lesson for each moderate technique, in the order they are tried', () => {
+    expect(MODERATE.map((lesson) => lesson.technique)).toEqual([
+        'pointing',
+        'claiming',
+        'nakedPair',
+        'hiddenPair',
+        'nakedTriple',
+        'hiddenTriple',
+    ]);
+});
+
+describe.each(MODERATE.map((lesson) => [lesson.title, lesson] as const))(
+    'the %s lesson',
+    (_, lesson) => {
+        const board = parsePosition(lesson.position);
+        const step = nextStep(board)!;
+        const { frames } = walkThrough(lesson);
+
+        it('looks, strikes the notes, then places the digit they free', () => {
+            expect(frames).toHaveLength(4);
+            expect(frames[1]).toMatchObject({ struck: [], gone: [], placed: [] });
+            expect(frames[2]).toMatchObject({ struck: step.eliminations, gone: [], placed: [] });
+            expect(frames[3]).toMatchObject({ struck: [], gone: step.eliminations });
+        });
+
+        it('marks the cells of the pattern', () => {
+            for (const cell of step.evidence.cells) {
+                expect(frames[1].marks.get(cell)).toBe('source');
+            }
+        });
+    }
+);
+
+describe('the pointing lesson', () => {
+    it('says where the digit is confined and what that rules out', () => {
+        const { frames } = walkThrough(byTechnique('pointing'));
+        expect(frames.slice(1).map((frame) => frame.text)).toEqual([
+            'Look at the 1s in the top-left box. Every note for 1 there is in row 3.',
+            'So the 1 for the top-left box has to go in row 3, and no other cell of row 3 can be 1. That rules out 4 notes.',
+            'With those notes gone, row 3, column 6 has only one note left: 8.',
+        ]);
+    });
+});
+
+it('names a lesson whose example isn’t followed by a single', () => {
+    const pointing = byTechnique('pointing');
+    const lesson = { ...pointing, position: `${pointing.position}836` };
+    expect(() => walkThrough(lesson)).toThrow(
+        'The example for Pointing isn’t followed by a single'
+    );
 });
