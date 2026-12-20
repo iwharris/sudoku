@@ -215,6 +215,75 @@ describe('finished digits', () => {
     });
 });
 
+describe('hints', () => {
+    const askForHint = () => userEvent.click(screen.getByRole('button', { name: 'Hint' }));
+    const message = () => screen.getByRole('status', { name: 'Hint' });
+    const hinted = () => screen.getAllByRole('gridcell').filter((cell) => cell.dataset.hint);
+
+    it('points at a cell first, then gives the technique and digit', async () => {
+        expect(message()).toBeEmptyDOMElement();
+
+        await askForHint();
+        expect(hinted()).toEqual([getCell(1, 6)]);
+        expect(getCell(1, 6)).toHaveAttribute('aria-selected', 'true');
+        expect(message()).toHaveTextContent('Look at row 1, column 6.');
+        expect(message()).not.toHaveTextContent('8');
+
+        await askForHint();
+        expect(hinted()).toEqual([getCell(1, 6)]);
+        expect(message()).toHaveTextContent('Hidden single: 8. It fits nowhere else in this box.');
+        expect(getCell(1, 6)).toHaveAccessibleName('Row 1, column 6: empty');
+    });
+
+    it('stays while other cells are selected, and returns to its cell when asked again', async () => {
+        await askForHint();
+        await userEvent.click(getCell(9, 1));
+        expect(hinted()).toEqual([getCell(1, 6)]);
+
+        await askForHint();
+        expect(getCell(1, 6)).toHaveAttribute('aria-selected', 'true');
+    });
+
+    it('ends when the board changes, and undo does not bring it back', async () => {
+        await askForHint();
+        await askForHint();
+        await userEvent.click(getDigitKey(8));
+        expect(hinted()).toEqual([]);
+        expect(message()).toBeEmptyDOMElement();
+
+        await userEvent.click(screen.getByRole('button', { name: 'Undo' }));
+        expect(hinted()).toEqual([]);
+
+        await askForHint();
+        expect(message()).toHaveTextContent('Look at row 1, column 6.');
+    });
+
+    it('reasons from the auto-filled notes when they are on', async () => {
+        setAutoNotes(true);
+        await userEvent.click(getCell(2, 2));
+        await userEvent.keyboard('n4{ArrowRight}4');
+
+        await askForHint();
+        await askForHint();
+
+        expect(hinted()).toEqual([getCell(1, 3)]);
+        expect(message()).toHaveTextContent('Hidden single: 4.');
+    });
+
+    it('points at a wrong digit that breaks no rule', async () => {
+        await userEvent.click(getCell(1, 3));
+        await userEvent.click(getDigitKey(1));
+        await userEvent.click(getCell(9, 1));
+        await askForHint();
+
+        expect(hinted()).toEqual([getCell(1, 3)]);
+        expect(message()).toHaveTextContent('The 1 in row 1, column 3 is wrong.');
+
+        await userEvent.click(screen.getByRole('button', { name: 'Erase' }));
+        expect(message()).toBeEmptyDOMElement();
+    });
+});
+
 describe('keyboard', () => {
     it('starts at the first cell, then moves with the arrows and focuses the cell', async () => {
         const user = userEvent.setup();

@@ -10,6 +10,7 @@ export {
 } from './candidates';
 export { DIGITS, isDigit, type Digit } from './digits';
 export { formatValues, parseBoard, parseValues } from './format';
+export { getHint, type Hint } from './hint';
 export {
     BOXES,
     CELL_COUNT,

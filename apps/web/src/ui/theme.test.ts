@@ -71,6 +71,10 @@ const PAIRS = [
     ['pencil', 'peer'],
     ['ink', 'match'],
     ['pen', 'match'],
+    ['ink', 'hint'], // also the ring, when the hinted cell is selected
+    ['pen', 'hint'],
+    ['pencil', 'hint'],
+    ['error', 'hint'], // a wrong digit that also conflicts
     ['error', 'error-paper'],
     ['error', 'page'],
     ['pen', 'key'],

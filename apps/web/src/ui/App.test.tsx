@@ -148,7 +148,9 @@ describe('saving', () => {
         };
         await startGame(userEvent.setup(), { ...memoryStorage(), setItem: full });
 
-        expect(await screen.findByRole('status')).toHaveTextContent(/isn’t saving your progress/);
+        expect(await screen.findByText(/isn’t saving your progress/)).toHaveTextContent(
+            /isn’t saving your progress/
+        );
     });
 });
 
@@ -308,7 +310,7 @@ describe('settings', () => {
         await user.click(button('Done'));
 
         expect(shownTheme()).toBe('dark');
-        expect(screen.queryByRole('status')).not.toBeInTheDocument();
+        expect(screen.queryByText(/isn’t saving your progress/)).not.toBeInTheDocument();
     });
 });
 

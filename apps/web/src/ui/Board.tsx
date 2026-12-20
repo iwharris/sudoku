@@ -73,6 +73,7 @@ function Cell({ cell, game, highlight, ref }: CellProps) {
             tabIndex={cell === (selected ?? 0) ? 0 : -1}
             className={styles.cell}
             data-highlight={highlight}
+            data-hint={cell === game.hint?.cell || undefined}
             onClick={() => select(cell)}
             onFocus={() => select(cell)}
         >
