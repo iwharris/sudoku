@@ -1,5 +1,6 @@
 import type { Difficulty } from '@sudoku/core';
 import { useState } from 'react';
+import type { Settings, ThemeChoice } from '../game/settings';
 import type { ActiveGame } from '../game/useCurrentGame';
 import { useGame } from '../game/useGame';
 import { Board } from './Board';
@@ -7,6 +8,7 @@ import { Dialog } from './Dialog';
 import { DIFFICULTY_NAMES, DifficultyPicker } from './DifficultyPicker';
 import { DigitPad } from './DigitPad';
 import styles from './GameView.module.css';
+import { SettingsButton, SettingsDialog } from './Settings';
 import { Toolbar } from './Toolbar';
 import { useKeyboard } from './useKeyboard';
 
@@ -14,14 +16,23 @@ interface GameViewProps {
     game: ActiveGame;
     saveFailed: boolean;
     onStart: (difficulty: Difficulty) => void;
+    settings: Settings;
+    onThemeChange: (theme: ThemeChoice) => void;
 }
 
-export function GameView({ game: { difficulty, session }, saveFailed, onStart }: GameViewProps) {
+export function GameView({
+    game: { difficulty, session },
+    saveFailed,
+    onStart,
+    settings,
+    onThemeChange,
+}: GameViewProps) {
     const game = useGame(session);
     const [choosing, setChoosing] = useState(false);
     const [winSeen, setWinSeen] = useState(false);
+    const [settingsOpen, setSettingsOpen] = useState(false);
     const solved = game.status === 'solved';
-    useKeyboard(game, !choosing && !solved);
+    useKeyboard(game, !choosing && !settingsOpen && !solved);
 
     return (
         <main className={styles.layout}>
@@ -31,6 +42,9 @@ export function GameView({ game: { difficulty, session }, saveFailed, onStart }:
                 <button type="button" className={styles.new} onClick={() => setChoosing(true)}>
                     New game
                 </button>
+                <div className={styles.settings}>
+                    <SettingsButton onClick={() => setSettingsOpen(true)} />
+                </div>
             </header>
             <div className={styles.board}>
                 <Board game={game} />
@@ -57,6 +71,13 @@ export function GameView({ game: { difficulty, session }, saveFailed, onStart }:
                     </p>
                     <DifficultyPicker onPick={onStart} />
                 </Dialog>
+            )}
+            {settingsOpen && (
+                <SettingsDialog
+                    settings={settings}
+                    onThemeChange={onThemeChange}
+                    onClose={() => setSettingsOpen(false)}
+                />
             )}
             {solved && !winSeen && (
                 <Dialog

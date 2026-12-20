@@ -16,3 +16,10 @@
 .prompt {
     margin: 0.5rem 0 1.5rem;
 }
+
+/* Top right of the screen, clear of a notch. */
+.settings {
+    position: absolute;
+    top: max(0.5rem, env(safe-area-inset-top));
+    right: max(0.5rem, env(safe-area-inset-right));
+}
