@@ -5,15 +5,20 @@ import styles from './Board.module.css';
 
 export function Board({ game }: { game: Game }) {
     const { board, selected } = game;
+    const grid = useRef<HTMLDivElement>(null);
     const selectedCell = useRef<HTMLDivElement>(null);
     const peers = useMemo(() => new Set(selected === null ? [] : PEERS[selected]), [selected]);
     const selectedValue = selected === null ? 0 : board.values[selected];
 
     // Focus follows the selection, so arrow keys and screen readers stay in step with it.
-    useEffect(() => selectedCell.current?.focus(), [selected]);
+    // With nothing selected no cell may keep it, or returning to the window would select that cell.
+    useEffect(() => {
+        if (selected !== null) selectedCell.current?.focus();
+        else grid.current?.querySelector<HTMLElement>(':focus')?.blur();
+    }, [selected]);
 
     return (
-        <div role="grid" aria-label="Sudoku board" className={styles.board}>
+        <div ref={grid} role="grid" aria-label="Sudoku board" className={styles.board}>
             {ROWS.map((row) => (
                 <div role="row" key={row.index} className={styles.row}>
                     {row.cells.map((cell) => (

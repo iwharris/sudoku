@@ -1,6 +1,6 @@
 import { beforeEach, describe, expect, it } from '@jest/globals';
 import { createSession, parseValues } from '@sudoku/core';
-import { render, screen, within } from '@testing-library/react';
+import { fireEvent, render, screen, within } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
 import { getCell, getDigitKey } from '../../test/board';
 import { DEFAULT_SETTINGS } from '../game/settings';
@@ -257,6 +257,131 @@ describe('keyboard', () => {
     });
 });
 
+describe('more keyboard shortcuts', () => {
+    const notes = () => screen.getByRole('button', { name: 'Notes' });
+    const shortcuts = () => screen.queryByRole('dialog', { name: 'Keyboard shortcuts' });
+
+    // user-event sends the unshifted character, so these events spell out what a layout produces.
+    it.each([
+        ['US', '!'],
+        ['French', '1'],
+    ])('toggles a note with Shift and a digit on a %s layout', async (_layout, key) => {
+        await userEvent.setup().click(getCell(1, 3));
+        const press = () =>
+            fireEvent.keyDown(getCell(1, 3), { key, code: 'Digit1', shiftKey: true });
+
+        press();
+        expect(getCell(1, 3)).toHaveAccessibleName('Row 1, column 3: empty, notes 1');
+        expect(notes()).toHaveAttribute('aria-pressed', 'false');
+
+        press();
+        expect(getCell(1, 3)).toHaveAccessibleName('Row 1, column 3: empty');
+    });
+
+    it('still toggles a note with Shift in notes mode', async () => {
+        const user = userEvent.setup();
+        await user.click(getCell(1, 3));
+
+        await user.keyboard('n{Shift>}[Digit4]{/Shift}');
+
+        expect(getCell(1, 3)).toHaveAccessibleName('Row 1, column 3: empty, notes 4');
+        expect(notes()).toHaveAttribute('aria-pressed', 'true');
+    });
+
+    it('does not note anything with Shift when no cell is selected', async () => {
+        await userEvent.setup().keyboard('{Shift>}[Digit4]{/Shift}');
+
+        expect(screen.getByRole('button', { name: 'Undo' })).toBeDisabled();
+    });
+
+    it('enters a digit where the number row needs Shift to type one', async () => {
+        await userEvent.setup().click(getCell(1, 3));
+
+        fireEvent.keyDown(getCell(1, 3), { key: '&', code: 'Digit1' });
+
+        expect(getCell(1, 3)).toHaveAccessibleName('Row 1, column 3: 1');
+    });
+
+    it('enters digits from the numeric keypad', async () => {
+        await userEvent.setup().click(getCell(1, 3));
+
+        fireEvent.keyDown(getCell(1, 3), { key: '4', code: 'Numpad4' });
+
+        expect(getCell(1, 3)).toHaveAccessibleName('Row 1, column 3: 4');
+    });
+
+    it('switches notes mode with Space', async () => {
+        const user = userEvent.setup();
+        await user.click(getCell(1, 3));
+
+        await user.keyboard(' 4');
+        expect(getCell(1, 3)).toHaveAccessibleName('Row 1, column 3: empty, notes 4');
+        await user.keyboard(' ');
+        expect(notes()).toHaveAttribute('aria-pressed', 'false');
+    });
+
+    it('switches notes mode with Space after clicking the digit pad', async () => {
+        const user = userEvent.setup();
+        await user.click(getCell(1, 3));
+        await user.click(getDigitKey(4));
+        expect(getCell(1, 3)).toHaveFocus();
+
+        await user.keyboard(' ');
+
+        expect(notes()).toHaveAttribute('aria-pressed', 'true');
+    });
+
+    it('leaves Space to a button reached with Tab', async () => {
+        const user = userEvent.setup();
+        await user.tab();
+        expect(screen.getByRole('button', { name: 'New game' })).toHaveFocus();
+
+        await user.keyboard(' ');
+
+        expect(screen.getByRole('dialog', { name: 'New game' })).toBeInTheDocument();
+        expect(notes()).toHaveAttribute('aria-pressed', 'false');
+    });
+
+    it('clears the selection with Escape', async () => {
+        const user = userEvent.setup();
+        await user.click(getCell(1, 3));
+
+        await user.keyboard('{Escape}');
+        expect(screen.queryAllByRole('gridcell', { selected: true })).toHaveLength(0);
+        expect(getCell(1, 3)).not.toHaveFocus();
+
+        await user.click(getCell(1, 3));
+        expect(getCell(1, 3)).toHaveAttribute('aria-selected', 'true');
+    });
+
+    it('redoes with Ctrl+Y but leaves Cmd+Y to the browser', async () => {
+        const user = userEvent.setup();
+        await user.click(getCell(1, 3));
+        await user.keyboard('4{Control>}z{/Control}');
+
+        await user.keyboard('{Meta>}y{/Meta}');
+        expect(getCell(1, 3)).toHaveAccessibleName('Row 1, column 3: empty');
+        await user.keyboard('{Control>}y{/Control}');
+        expect(getCell(1, 3)).toHaveAccessibleName('Row 1, column 3: 4');
+    });
+
+    it('lists the shortcuts with ?, and ignores the board until the list closes', async () => {
+        const user = userEvent.setup();
+        await user.click(getCell(1, 3));
+        expect(shortcuts()).not.toBeInTheDocument();
+
+        await user.keyboard('?');
+        expect(shortcuts()).toBeInTheDocument();
+        await user.keyboard('4');
+        expect(getCell(1, 3)).toHaveAccessibleName('Row 1, column 3: empty');
+
+        await user.click(screen.getByRole('button', { name: 'Done' }));
+        expect(shortcuts()).not.toBeInTheDocument();
+        await user.keyboard('4');
+        expect(getCell(1, 3)).toHaveAccessibleName('Row 1, column 3: 4');
+    });
+});
+
 describe('conflicts', () => {
     it('marks every cell in a conflict until it is fixed', async () => {
         const user = userEvent.setup();
@@ -324,6 +449,19 @@ describe('notes', () => {
 
 describe('auto-filled notes', () => {
     beforeEach(() => setAutoNotes(true));
+
+    it("toggles with Shift and a digit, leaving the player's own notes alone", async () => {
+        const user = userEvent.setup();
+        await user.click(getCell(1, 3));
+
+        await user.keyboard('{Shift>}[Digit4]{/Shift}');
+        expect(getCell(1, 3)).toHaveAccessibleName('Row 1, column 3: empty, notes 1, 2');
+        await user.keyboard('{Shift>}[Digit4]{/Shift}');
+        expect(getCell(1, 3)).toHaveAccessibleName('Row 1, column 3: empty, notes 1, 2, 4');
+
+        setAutoNotes(false);
+        expect(getCell(1, 3)).toHaveAccessibleName('Row 1, column 3: empty');
+    });
 
     it('shows the possible digits, and follows digits as they are placed and erased', async () => {
         const user = userEvent.setup();

@@ -9,6 +9,7 @@ import { DIFFICULTY_NAMES, DifficultyPicker } from './DifficultyPicker';
 import { DigitPad } from './DigitPad';
 import styles from './GameView.module.css';
 import { SettingsButton, SettingsDialog } from './Settings';
+import { ShortcutsDialog } from './Shortcuts';
 import { Toolbar } from './Toolbar';
 import { useKeyboard } from './useKeyboard';
 
@@ -31,8 +32,12 @@ export function GameView({
     const [choosing, setChoosing] = useState(false);
     const [winSeen, setWinSeen] = useState(false);
     const [settingsOpen, setSettingsOpen] = useState(false);
+    const [shortcutsOpen, setShortcutsOpen] = useState(false);
     const solved = game.status === 'solved';
-    useKeyboard(game, !choosing && !settingsOpen && !solved);
+    useKeyboard(game, {
+        enabled: !choosing && !settingsOpen && !shortcutsOpen && !solved,
+        onShowShortcuts: () => setShortcutsOpen(true),
+    });
 
     return (
         <main className={styles.layout}>
@@ -49,7 +54,12 @@ export function GameView({
             <div className={styles.board}>
                 <Board game={game} />
             </div>
-            <fieldset disabled={solved} className={styles.controls}>
+            <fieldset
+                disabled={solved}
+                className={styles.controls}
+                // A click leaves focus on the cell, so Space afterwards does not press the button again.
+                onMouseDown={(event) => event.preventDefault()}
+            >
                 <Toolbar game={game} />
                 <DigitPad
                     values={game.board.values}
@@ -83,6 +93,7 @@ export function GameView({
                     onClose={() => setSettingsOpen(false)}
                 />
             )}
+            {shortcutsOpen && <ShortcutsDialog onClose={() => setShortcutsOpen(false)} />}
             {solved && !winSeen && (
                 <Dialog
                     title="Solved"

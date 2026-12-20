@@ -2,6 +2,7 @@ import { useId } from 'react';
 import { THEMES, type Settings, type ThemeChoice } from '../game/settings';
 import { Dialog } from './Dialog';
 import styles from './Settings.module.css';
+import { ShortcutList } from './Shortcuts';
 
 const THEME_NAMES: Record<ThemeChoice, string> = {
     light: 'Light',
@@ -81,6 +82,11 @@ export function SettingsDialog({ settings, onChange, onClose }: SettingsDialogPr
                     you turn this off.
                 </p>
             </div>
+            {/* Collapsed, because most phones have no keyboard to use these with. */}
+            <details className={styles.setting}>
+                <summary className={styles.summary}>Keyboard shortcuts</summary>
+                <ShortcutList />
+            </details>
         </Dialog>
     );
 }
