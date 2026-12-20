@@ -11,7 +11,7 @@ const domGlobals = [
 ];
 
 export default [
-    { ignores: ['**/dist/', '**/coverage/'] },
+    { ignores: ['**/dist/', '**/coverage/', '.claude/worktrees/'] },
     ...iwharris,
     {
         rules: {
