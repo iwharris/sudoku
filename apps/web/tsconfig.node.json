@@ -2,7 +2,9 @@
     "extends": "../../tsconfig.base.json",
     "compilerOptions": {
         "lib": ["ES2022"],
-        "types": ["node"]
+        "types": ["node"],
+        // Vite's native config loader needs the extension on local imports.
+        "allowImportingTsExtensions": true
     },
-    "include": ["vite.config.ts", "vite.preview.config.ts"]
+    "include": ["vite.config.ts", "vite.preview.config.ts", "devServer.ts", "devServer.test.ts"]
 }

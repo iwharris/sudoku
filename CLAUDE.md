@@ -9,7 +9,8 @@ Several agents work on this repository at once, so never edit the main checkout.
 1. Before your first edit, enter a worktree: use the `EnterWorktree` tool, or `git fetch origin && git worktree add .claude/worktrees/<name> -b <name> origin/master`. Use one worktree and branch per feature.
 2. Run `npm ci` in it. Without its own `node_modules`, its tests run against the main checkout's copy of `@sudoku/core` and can pass when they should fail.
 3. Give subagents that edit files `isolation: "worktree"`.
-4. Don't write to the main checkout or to another agent's worktree from the shell either. The hook can't see that.
+4. To see the web app, serve it from your worktree with the `serve-web` skill. Each worktree has its own port.
+5. Don't write to the main checkout or to another agent's worktree from the shell either. The hook can't see that.
 
 ## Before opening a pull request
 
