@@ -25,6 +25,18 @@ Jest enforces 80% coverage in each package.
 
 The bundled puzzles in `packages/core/src/puzzles.ts` are generated. To rebuild them after changing the generator or the grading, run `npm run puzzles -w @sudoku/core`.
 
+## Parallel agents
+
+Start each Claude Code session in its own worktree, from the repository root:
+
+```bash
+claude --worktree auto-fill
+claude --worktree highlights   # in another terminal
+git worktree list              # see what is running
+```
+
+Each gets its own folder in `.claude/worktrees/` and a branch from the latest `master`. `CLAUDE.md` tells agents to work this way, and a hook stops them from editing the main checkout or a worktree that hasn't had `npm ci`. The hook only applies to agents, so you can still edit anywhere.
+
 ## Deployment
 
 Pushes to `master` that pass CI are published to GitHub Pages at <https://iwharris.github.io/sudoku/>. The repository's Pages source must be set to "GitHub Actions".
