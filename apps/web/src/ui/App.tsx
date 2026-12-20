@@ -1,12 +1,10 @@
-import { DIGITS } from '@sudoku/core';
-import styles from './App.module.css';
+import { createSession, parseValues } from '@sudoku/core';
+import { PUZZLES } from '@sudoku/core/puzzles';
+import { useState } from 'react';
+import { GameView } from './GameView';
 
 export function App() {
-    return (
-        <main className={styles.app}>
-            <h1>Sudoku</h1>
-            <p>The board is on its way.</p>
-            <p aria-hidden="true">{DIGITS.join(' ')}</p>
-        </main>
-    );
+    const [session] = useState(() => createSession(parseValues(PUZZLES.easy[0])));
+
+    return <GameView session={session} />;
 }

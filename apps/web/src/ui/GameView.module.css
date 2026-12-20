@@ -1,0 +1,50 @@
+/*
+ * Phones in portrait: title, board, toolbar, digit pad, all visible without scrolling.
+ * The board takes the full width unless that would push the pad off the screen.
+ */
+.layout {
+    --gutter: 0.5rem;
+    --bottom: max(0.75rem, env(safe-area-inset-bottom));
+    /* 11.5rem is everything above and below the board except the bottom padding. */
+    --board-size: min(100vw - 2 * var(--gutter), 100dvh - 11.5rem - var(--bottom), 40rem);
+
+    display: grid;
+    grid-template-columns: var(--board-size);
+    gap: 0.75rem;
+    justify-content: center;
+    align-content: start;
+    min-height: 100dvh;
+    padding: 0.5rem var(--gutter) var(--bottom);
+}
+
+.title {
+    margin: 0;
+    font-size: 1.25rem;
+    line-height: 2.5rem;
+    font-weight: 700;
+}
+
+.controls {
+    display: grid;
+    gap: 0.75rem;
+}
+
+/* Anything wider than tall: board on the left, controls on the right. */
+@media (min-aspect-ratio: 1/1) {
+    .layout {
+        --gutter: 1.5rem;
+        --board-size: min(100dvh - 5.5rem, 100vw - 2 * var(--gutter) - 16rem, 40rem);
+
+        grid-template-columns: var(--board-size) minmax(12rem, 16rem);
+        column-gap: 2rem;
+        align-content: center;
+    }
+
+    .title {
+        grid-column: 1 / -1;
+    }
+
+    .controls {
+        align-content: start;
+    }
+}
