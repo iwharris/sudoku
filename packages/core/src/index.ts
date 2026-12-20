@@ -25,8 +25,15 @@ export {
 } from './houses';
 export { findConflicts, isSolved } from './rules';
 export { applyMove, type CellDigit, type Move } from './moves';
+export { parsePosition } from './position';
 export type { SavedGame } from './save';
-export { createSession, restoreSession, type GameSession, type GameState } from './session';
+export {
+    createSession,
+    createSessionFrom,
+    restoreSession,
+    type GameSession,
+    type GameState,
+} from './session';
 export { countSolutions, hasUniqueSolution, solve } from './solver';
 export { DIFFICULTIES, gradePuzzle, type Difficulty } from './grade';
 export { applyStep, nextStep, solveSteps } from './steps';

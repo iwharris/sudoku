@@ -13,6 +13,7 @@ const openDialog = (settings: Partial<Settings> = {}) => {
     render(
         <SettingsDialog
             settings={{ ...DEFAULT_SETTINGS, ...settings }}
+            onLoadBoard={() => {}}
             onChange={onChange}
             onClose={onClose}
         />

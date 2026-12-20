@@ -37,11 +37,12 @@ export function SettingsButton({ onClick }: { onClick: () => void }) {
 interface SettingsDialogProps {
     settings: Settings;
     onChange: (change: Partial<Settings>) => void;
+    onLoadBoard: () => void;
     onClose: () => void;
 }
 
 /** Each change applies at once, so there is only a Done button. */
-export function SettingsDialog({ settings, onChange, onClose }: SettingsDialogProps) {
+export function SettingsDialog({ settings, onChange, onLoadBoard, onClose }: SettingsDialogProps) {
     const name = useId();
     const autoNotesHint = useId();
     return (
@@ -87,6 +88,16 @@ export function SettingsDialog({ settings, onChange, onClose }: SettingsDialogPr
                 <summary className={styles.summary}>Keyboard shortcuts</summary>
                 <ShortcutList />
             </details>
+            <button
+                type="button"
+                className={styles.action}
+                onClick={() => {
+                    onClose();
+                    onLoadBoard();
+                }}
+            >
+                Load a test board
+            </button>
         </Dialog>
     );
 }

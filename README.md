@@ -27,6 +27,16 @@ Jest enforces 80% coverage in each package.
 
 The bundled puzzles in `packages/core/src/puzzles.ts` are generated. To rebuild them after changing the generator or the grading, run `npm run puzzles -w @sudoku/core`.
 
+### Test boards
+
+To open the app on a given board, add it to the address, or paste it into Settings > Load a test board:
+
+```
+http://localhost:5173/sudoku/#board=53+4.7....6..195....98....6.8...6...34..8.3..17...2...6.6....28....419..5....8..79:214,914
+```
+
+That is 81 cells, with `+` before a digit the player placed. The `:` fills in the notes, less any listed after it as digit, row, column. The board can be invalid, and it never replaces the saved game.
+
 ## Parallel agents
 
 Start each Claude Code session in its own worktree, from the repository root:
