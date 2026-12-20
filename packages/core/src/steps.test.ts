@@ -127,7 +127,7 @@ describe('applyStep', () => {
     });
 });
 
-it.skip('uses a moderate technique on every Hard puzzle', () => {
+it('uses a moderate technique on every Hard puzzle', () => {
     for (const text of PUZZLES.hard) {
         const used = [...solveSteps(parseBoard(text))].map((step) => step.technique);
         expect(used).not.toContain('fallback');
