@@ -1,6 +1,7 @@
 .dialog {
     width: min(100vw - 2rem, 22rem);
-    padding: 1.5rem;
+    /* The padding is on the content, so a press on the dialog element itself is on the backdrop. */
+    padding: 0;
     border: 2px solid var(--ink);
     background: var(--paper);
     color: var(--ink);
@@ -9,6 +10,10 @@
 .dialog::backdrop {
     /* Browsers before 2024 give ::backdrop no custom properties. */
     background: var(--backdrop, rgb(23 33 43 / 55%));
+}
+
+.content {
+    padding: 1.5rem;
 }
 
 .title {

@@ -12,6 +12,9 @@ interface DialogProps {
 export function Dialog({ title, closeLabel, onClose, children }: DialogProps) {
     const dialog = useRef<HTMLDialogElement>(null);
     const titleId = useId();
+    // Whether the current press started and ended on the backdrop. A press that crosses the dialog's
+    // edge, such as a drag, gets its click on the dialog element, so the target alone can't tell.
+    const pressedBackdrop = useRef(false);
 
     // A layout effect closes the dialog before it leaves the DOM, so focus returns to where it was.
     useLayoutEffect(() => {
@@ -32,14 +35,27 @@ export function Dialog({ title, closeLabel, onClose, children }: DialogProps) {
                 event.preventDefault();
                 onClose();
             }}
+            // The content fills the dialog, so the dialog itself is the target only on the backdrop.
+            onPointerDown={(event) => {
+                pressedBackdrop.current = event.target === event.currentTarget;
+            }}
+            onPointerUp={(event) => {
+                pressedBackdrop.current &&= event.target === event.currentTarget;
+            }}
+            onClick={(event) => {
+                if (pressedBackdrop.current && event.target === event.currentTarget) onClose();
+                pressedBackdrop.current = false;
+            }}
         >
-            <h2 id={titleId} className={styles.title}>
-                {title}
-            </h2>
-            {children}
-            <button type="button" className={styles.close} onClick={onClose}>
-                {closeLabel}
-            </button>
+            <div className={styles.content}>
+                <h2 id={titleId} className={styles.title}>
+                    {title}
+                </h2>
+                {children}
+                <button type="button" className={styles.close} onClick={onClose}>
+                    {closeLabel}
+                </button>
+            </div>
         </dialog>
     );
 }
