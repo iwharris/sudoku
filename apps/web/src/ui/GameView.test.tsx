@@ -63,6 +63,57 @@ describe('board', () => {
     });
 });
 
+describe('highlights', () => {
+    const highlightOf = (row: number, column: number) =>
+        getCell(row, column).getAttribute('data-highlight');
+
+    it('highlights nothing before a cell is selected', () => {
+        expect(screen.getAllByRole('gridcell').filter((cell) => cell.dataset.highlight)).toEqual(
+            []
+        );
+    });
+
+    it("marks the selected cell's row, column and box", async () => {
+        await userEvent.setup().click(getCell(1, 3));
+
+        expect(highlightOf(1, 9)).toBe('peer');
+        expect(highlightOf(9, 3)).toBe('peer');
+        expect(highlightOf(3, 1)).toBe('peer');
+        expect(highlightOf(4, 4)).toBeNull();
+        expect(highlightOf(1, 3)).toBeNull();
+        expect(
+            screen.getAllByRole('gridcell').filter((cell) => cell.dataset.highlight)
+        ).toHaveLength(20);
+    });
+
+    it('marks other cells with the same digit, over row, column and box', async () => {
+        await userEvent.setup().click(getCell(1, 1));
+
+        expect(highlightOf(2, 6)).toBe('match');
+        expect(highlightOf(8, 9)).toBe('match');
+        expect(highlightOf(1, 5)).toBe('peer');
+        expect(highlightOf(1, 1)).toBeNull();
+    });
+
+    it('matches no digits from an empty cell', async () => {
+        await userEvent.setup().click(getCell(1, 3));
+
+        expect(
+            screen.queryAllByRole('gridcell').filter((cell) => cell.dataset.highlight === 'match')
+        ).toEqual([]);
+    });
+
+    it('matches a digit as soon as it is entered', async () => {
+        const user = userEvent.setup();
+
+        await user.click(getCell(1, 3));
+        await user.click(getDigitKey(4));
+
+        expect(highlightOf(5, 1)).toBe('match');
+        expect(highlightOf(8, 4)).toBe('match');
+    });
+});
+
 describe('touch', () => {
     it('enters a digit in the selected cell', async () => {
         const user = userEvent.setup();
