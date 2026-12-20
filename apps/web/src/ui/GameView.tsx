@@ -8,6 +8,7 @@ import { DIFFICULTY_NAMES, DifficultyPicker } from './DifficultyPicker';
 import { DigitPad } from './DigitPad';
 import styles from './GameView.module.css';
 import { HintMessage } from './HintMessage';
+import { HelpButton, HelpDialog } from './Help';
 import { SettingsButton, SettingsDialog } from './Settings';
 import { ShortcutsDialog } from './Shortcuts';
 import { Toolbar } from './Toolbar';
@@ -43,9 +44,10 @@ export function GameView({
     const [winSeen, setWinSeen] = useState(false);
     const [settingsOpen, setSettingsOpen] = useState(false);
     const [shortcutsOpen, setShortcutsOpen] = useState(false);
+    const [helpOpen, setHelpOpen] = useState(false);
     const solved = game.status === 'solved';
     useKeyboard(game, {
-        enabled: !covered && !choosing && !settingsOpen && !shortcutsOpen && !solved,
+        enabled: !covered && !choosing && !settingsOpen && !helpOpen && !shortcutsOpen && !solved,
         onShowShortcuts: () => setShortcutsOpen(true),
     });
 
@@ -63,7 +65,8 @@ export function GameView({
                         Close
                     </button>
                 )}
-                <div className={styles.settings}>
+                <div className={styles.icons}>
+                    <HelpButton onClick={() => setHelpOpen(true)} />
                     <SettingsButton onClick={() => setSettingsOpen(true)} />
                 </div>
             </header>
@@ -108,9 +111,11 @@ export function GameView({
                     settings={settings}
                     onChange={onSettingsChange}
                     onLoadBoard={onLoadBoard}
-                    onOpenLessons={onOpenLessons}
                     onClose={() => setSettingsOpen(false)}
                 />
+            )}
+            {helpOpen && (
+                <HelpDialog onOpenLessons={onOpenLessons} onClose={() => setHelpOpen(false)} />
             )}
             {shortcutsOpen && <ShortcutsDialog onClose={() => setShortcutsOpen(false)} />}
             {solved && !winSeen && (

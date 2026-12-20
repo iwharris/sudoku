@@ -18,7 +18,8 @@
 }
 
 /* Top right of the screen, clear of a notch. */
-.settings {
+.icons {
+    display: flex;
     position: absolute;
     top: max(0.5rem, env(safe-area-inset-top));
     right: max(0.5rem, env(safe-area-inset-right));

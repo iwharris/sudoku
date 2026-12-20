@@ -60,6 +60,9 @@ describe('board', () => {
         expect(screen.getByRole('button', { name: 'New game' })).toHaveFocus();
 
         await user.tab();
+        expect(screen.getByRole('button', { name: 'Help' })).toHaveFocus();
+
+        await user.tab();
         expect(screen.getByRole('button', { name: 'Settings' })).toHaveFocus();
 
         await user.tab();
@@ -450,6 +453,24 @@ describe('more keyboard shortcuts', () => {
 
         await user.click(screen.getByRole('button', { name: 'Done' }));
         expect(shortcuts()).not.toBeInTheDocument();
+        await user.keyboard('4');
+        expect(getCell(1, 3)).toHaveAccessibleName('Row 1, column 3: 4');
+    });
+});
+
+describe('help', () => {
+    it('opens from the ? button, and ignores the board until it closes', async () => {
+        const user = userEvent.setup();
+        await user.click(getCell(1, 3));
+
+        await user.click(screen.getByRole('button', { name: 'Help' }));
+        expect(screen.getByRole('dialog', { name: 'Help' })).toBeInTheDocument();
+        await user.keyboard('4');
+        expect(getCell(1, 3)).toHaveAccessibleName('Row 1, column 3: empty');
+
+        await user.click(screen.getByRole('button', { name: 'Done' }));
+        expect(screen.queryByRole('dialog', { name: 'Help' })).not.toBeInTheDocument();
+        await user.click(getCell(1, 3));
         await user.keyboard('4');
         expect(getCell(1, 3)).toHaveAccessibleName('Row 1, column 3: 4');
     });

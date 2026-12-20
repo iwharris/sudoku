@@ -49,11 +49,11 @@ describe('the list of lessons', () => {
         expect(screen.getByText('Choose a difficulty to start.')).toBeInTheDocument();
     });
 
-    it('opens from Settings in a test board, which is still there afterwards', async () => {
+    it('opens from Help in a test board, which is still there afterwards', async () => {
         const user = userEvent.setup();
         openAt(`#board=${PUZZLE}`);
 
-        await user.click(await screen.findByRole('button', { name: 'Settings' }));
+        await user.click(await screen.findByRole('button', { name: 'Help' }));
         await user.click(button('Lessons'));
         await user.click(button(/^Naked single/));
         await user.click(button('All lessons'));

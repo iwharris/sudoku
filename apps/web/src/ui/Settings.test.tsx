@@ -14,7 +14,6 @@ const openDialog = (settings: Partial<Settings> = {}) => {
         <SettingsDialog
             settings={{ ...DEFAULT_SETTINGS, ...settings }}
             onLoadBoard={() => {}}
-            onOpenLessons={() => {}}
             onChange={onChange}
             onClose={onClose}
         />
@@ -60,14 +59,18 @@ describe('SettingsDialog', () => {
         expect(onChange).toHaveBeenCalledWith({ autoNotes: !autoNotes });
     });
 
-    it('lists the keyboard shortcuts in a section that starts collapsed', async () => {
+    it('has no help items, which are under Help', () => {
         openDialog();
-        expect(screen.getByText('Toggle a note')).not.toBeVisible();
 
-        await userEvent.setup().click(screen.getByText('Keyboard shortcuts'));
+        expect(screen.queryByText('Keyboard shortcuts')).not.toBeInTheDocument();
+        expect(screen.queryByRole('button', { name: 'Lessons' })).not.toBeInTheDocument();
+    });
 
-        expect(screen.getByText('Toggle a note')).toBeVisible();
-        expect(screen.getByText('Shift+1–9')).toBeVisible();
+    it('keeps Load a test board under Developer', () => {
+        openDialog();
+
+        const section = screen.getByRole('region', { name: 'Developer' });
+        expect(within(section).getByRole('button', { name: 'Load a test board' })).toBeVisible();
     });
 
     it('closes with Done', async () => {

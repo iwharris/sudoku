@@ -2,7 +2,6 @@ import { useId } from 'react';
 import { THEMES, type Settings, type ThemeChoice } from '../game/settings';
 import { Dialog } from './Dialog';
 import styles from './Settings.module.css';
-import { ShortcutList } from './Shortcuts';
 
 const THEME_NAMES: Record<ThemeChoice, string> = {
     light: 'Light',
@@ -38,20 +37,14 @@ interface SettingsDialogProps {
     settings: Settings;
     onChange: (change: Partial<Settings>) => void;
     onLoadBoard: () => void;
-    onOpenLessons: () => void;
     onClose: () => void;
 }
 
 /** Each change applies at once, so there is only a Done button. */
-export function SettingsDialog({
-    settings,
-    onChange,
-    onLoadBoard,
-    onOpenLessons,
-    onClose,
-}: SettingsDialogProps) {
+export function SettingsDialog({ settings, onChange, onLoadBoard, onClose }: SettingsDialogProps) {
     const name = useId();
     const autoNotesHint = useId();
+    const developer = useId();
     return (
         <Dialog title="Settings" closeLabel="Done" onClose={onClose}>
             <fieldset className={styles.setting}>
@@ -90,31 +83,21 @@ export function SettingsDialog({
                     you turn this off.
                 </p>
             </div>
-            {/* Collapsed, because most phones have no keyboard to use these with. */}
-            <details className={styles.setting}>
-                <summary className={styles.summary}>Keyboard shortcuts</summary>
-                <ShortcutList />
-            </details>
-            <button
-                type="button"
-                className={styles.action}
-                onClick={() => {
-                    onClose();
-                    onLoadBoard();
-                }}
-            >
-                Load a test board
-            </button>
-            <button
-                type="button"
-                className={styles.action}
-                onClick={() => {
-                    onClose();
-                    onOpenLessons();
-                }}
-            >
-                Lessons
-            </button>
+            <section className={styles.setting} aria-labelledby={developer}>
+                <h3 id={developer} className={styles.legend}>
+                    Developer
+                </h3>
+                <button
+                    type="button"
+                    className={styles.action}
+                    onClick={() => {
+                        onClose();
+                        onLoadBoard();
+                    }}
+                >
+                    Load a test board
+                </button>
+            </section>
         </Dialog>
     );
 }
