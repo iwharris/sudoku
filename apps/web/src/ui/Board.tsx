@@ -1,11 +1,13 @@
-import { digitsIn, isGiven, ROWS, type CellIndex, type Digit } from '@sudoku/core';
-import { useEffect, useRef, type Ref } from 'react';
+import { digitsIn, isGiven, PEERS, ROWS, type CellIndex, type Digit } from '@sudoku/core';
+import { useEffect, useMemo, useRef, type Ref } from 'react';
 import type { Game } from '../game/useGame';
 import styles from './Board.module.css';
 
 export function Board({ game }: { game: Game }) {
-    const { selected } = game;
+    const { board, selected } = game;
     const selectedCell = useRef<HTMLDivElement>(null);
+    const peers = useMemo(() => new Set(selected === null ? [] : PEERS[selected]), [selected]);
+    const selectedValue = selected === null ? 0 : board.values[selected];
 
     // Focus follows the selection, so arrow keys and screen readers stay in step with it.
     useEffect(() => selectedCell.current?.focus(), [selected]);
@@ -19,6 +21,7 @@ export function Board({ game }: { game: Game }) {
                             key={cell}
                             cell={cell}
                             game={game}
+                            highlight={highlightOf(cell)}
                             ref={cell === selected ? selectedCell : undefined}
                         />
                     ))}
@@ -26,15 +29,28 @@ export function Board({ game }: { game: Game }) {
             ))}
         </div>
     );
+
+    function highlightOf(cell: CellIndex): Highlight | undefined {
+        if (cell === selected) return undefined;
+        if (selectedValue !== 0 && board.values[cell] === selectedValue) return 'match';
+        return peers.has(cell) ? 'peer' : undefined;
+    }
 }
+
+/**
+ * How a cell relates to the selected one: `match` holds the same digit, and `peer` shares its row,
+ * column or box. A match wins over a peer, and the conflict and selection styles win over both.
+ */
+type Highlight = 'match' | 'peer';
 
 interface CellProps {
     cell: CellIndex;
     game: Game;
+    highlight: Highlight | undefined;
     ref?: Ref<HTMLDivElement>;
 }
 
-function Cell({ cell, game, ref }: CellProps) {
+function Cell({ cell, game, highlight, ref }: CellProps) {
     const { board, conflicts, selected, select } = game;
     const value = board.values[cell];
     const notes = digitsIn(board.candidates[cell]);
@@ -51,6 +67,7 @@ function Cell({ cell, game, ref }: CellProps) {
             aria-invalid={conflicts.has(cell)}
             tabIndex={cell === (selected ?? 0) ? 0 : -1}
             className={styles.cell}
+            data-highlight={highlight}
             onClick={() => select(cell)}
             onFocus={() => select(cell)}
         >

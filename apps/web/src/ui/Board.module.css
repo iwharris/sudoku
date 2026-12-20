@@ -49,6 +49,15 @@
     font-weight: 700;
 }
 
+/* Declared before conflicts and the selection, which win over them. */
+.cell[data-highlight='peer'] {
+    background: var(--peer);
+}
+
+.cell[data-highlight='match'] {
+    background: var(--match);
+}
+
 /* The underline keeps conflicts visible without relying on colour. */
 .cell[aria-invalid='true'] {
     background: var(--error-paper);
