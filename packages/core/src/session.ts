@@ -23,7 +23,12 @@ export interface GameSession {
 }
 
 export function createSession(givens: Values): GameSession {
-    return startSession({ boards: [createBoard(givens)], moves: [], position: 0 });
+    return createSessionFrom(createBoard(givens));
+}
+
+/** Starts part way through a game, with nothing to undo. */
+export function createSessionFrom(board: Board): GameSession {
+    return startSession({ boards: [board], moves: [], position: 0 });
 }
 
 /** Resumes a game from `serialize` output, or returns null if it has no usable board. */

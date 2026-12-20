@@ -23,6 +23,9 @@ const view = (active: ActiveGame, autoNotes: boolean) => (
         onStart={() => {}}
         settings={{ ...DEFAULT_SETTINGS, autoNotes }}
         onSettingsChange={() => {}}
+        onLoadBoard={() => {}}
+        onCloseTestBoard={() => {}}
+        covered={false}
     />
 );
 
