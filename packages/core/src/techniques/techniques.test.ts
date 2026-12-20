@@ -6,6 +6,7 @@ import { parseBoard } from '../format';
 import { BOXES, COLUMNS, HOUSES_OF, ROWS } from '../houses';
 import { hiddenSingle } from './hiddenSingle';
 import { claiming, pointing } from './lockedCandidates';
+import { hiddenPair, hiddenTriple, nakedPair, nakedTriple } from './subsets';
 import { nakedSingle } from './nakedSingle';
 
 /** An empty board with every candidate, except in the cells listed. */
@@ -131,3 +132,100 @@ describe('claiming', () => {
         expect(claiming(withCandidates({}))).toBeNull();
     });
 });
+
+describe('nakedPair', () => {
+    it('rules the pair’s digits out of the rest of the row', () => {
+        const board = withCandidates({ 0: maskOf(3, 8), 4: maskOf(3, 8) });
+
+        expect(nakedPair(board)).toEqual({
+            technique: 'nakedPair',
+            placements: [],
+            eliminations: [1, 2, 3, 5, 6, 7, 8].flatMap((cell) => [
+                { cell, digit: 3 },
+                { cell, digit: 8 },
+            ]),
+            evidence: {
+                cells: [0, 4],
+                houses: [ROWS[0]],
+                candidates: [
+                    { cell: 0, digit: 3 },
+                    { cell: 0, digit: 8 },
+                    { cell: 4, digit: 3 },
+                    { cell: 4, digit: 8 },
+                ],
+            },
+        });
+    });
+
+    it('skips a pair that removes nothing and finds the next one', () => {
+        // Row 0's pair 3/8 is already the only place for 3 and 8 in the row; row 1 has a live one.
+        const board = withCandidates({
+            0: maskOf(3, 8),
+            4: maskOf(3, 8),
+            ...fill([1, 2, 3, 5, 6, 7, 8], without(3, 8)),
+            9: maskOf(1, 2),
+            13: maskOf(1, 2),
+        });
+
+        expect(nakedPair(board)).toMatchObject({
+            evidence: { cells: [9, 13], houses: [ROWS[1]] },
+        });
+    });
+});
+
+describe('nakedTriple', () => {
+    it('finds three cells that share three digits between them', () => {
+        const board = withCandidates({ 0: maskOf(1, 2), 4: maskOf(2, 3), 8: maskOf(1, 3) });
+
+        expect(nakedTriple(board)).toMatchObject({
+            technique: 'nakedTriple',
+            eliminations: [1, 2, 3, 5, 6, 7].flatMap((cell) =>
+                [1, 2, 3].map((digit) => ({ cell, digit }))
+            ),
+            evidence: { cells: [0, 4, 8], houses: [ROWS[0]] },
+        });
+    });
+});
+
+describe('hiddenPair', () => {
+    it('clears the other notes from two cells that alone hold two digits', () => {
+        const board = withCandidates(fill([1, 2, 3, 5, 6, 7, 8], without(3, 8)));
+
+        expect(hiddenPair(board)).toEqual({
+            technique: 'hiddenPair',
+            placements: [],
+            eliminations: [0, 4].flatMap((cell) =>
+                [1, 2, 4, 5, 6, 7, 9].map((digit) => ({ cell, digit }))
+            ),
+            evidence: {
+                cells: [0, 4],
+                houses: [ROWS[0]],
+                candidates: [
+                    { cell: 0, digit: 3 },
+                    { cell: 0, digit: 8 },
+                    { cell: 4, digit: 3 },
+                    { cell: 4, digit: 8 },
+                ],
+            },
+        });
+    });
+});
+
+describe('hiddenTriple', () => {
+    it('clears the other notes from three cells that alone hold three digits', () => {
+        const board = withCandidates(fill([1, 2, 3, 5, 6, 7], without(1, 2, 3)));
+
+        expect(hiddenTriple(board)).toMatchObject({
+            technique: 'hiddenTriple',
+            eliminations: [0, 4, 8].flatMap((cell) =>
+                [4, 5, 6, 7, 8, 9].map((digit) => ({ cell, digit }))
+            ),
+            evidence: { cells: [0, 4, 8], houses: [ROWS[0]] },
+        });
+    });
+});
+
+it.each([nakedPair, nakedTriple, hiddenPair, hiddenTriple])(
+    'finds nothing on a board with every candidate',
+    (technique) => expect(technique(withCandidates({}))).toBeNull()
+);
