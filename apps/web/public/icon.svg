@@ -1,5 +1,17 @@
 <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 32 32">
-    <rect x="2" y="2" width="28" height="28" fill="#fff" stroke="#17212b" stroke-width="2" />
-    <rect x="11.5" y="11.5" width="9" height="9" fill="#ffe45c" />
-    <path d="M11.5 2v28M20.5 2v28M2 11.5h28M2 20.5h28" stroke="#17212b" stroke-width="1.5" />
+    <!-- The tab strip follows the OS theme, not the in-app setting, so this does too.
+         Colours are theme.css's paper, ink and highlighter: icon.test.ts keeps them in step. -->
+    <style>
+        .paper { fill: #ffffff; }
+        .ink { stroke: #17212b; }
+        .highlighter { fill: #ffe45c; }
+        @media (prefers-color-scheme: dark) {
+            .paper { fill: #1a222a; }
+            .ink { stroke: #e6edf3; }
+            .highlighter { fill: #4d4113; }
+        }
+    </style>
+    <rect class="paper ink" x="2" y="2" width="28" height="28" stroke-width="2" />
+    <rect class="highlighter" x="11.5" y="11.5" width="9" height="9" />
+    <path class="ink" d="M11.5 2v28M20.5 2v28M2 11.5h28M2 20.5h28" stroke-width="1.5" />
 </svg>
