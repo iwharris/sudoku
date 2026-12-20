@@ -14,6 +14,11 @@
     font-size: 1.625rem;
 }
 
+.pencil {
+    color: var(--pencil);
+    font-size: 1.125rem;
+}
+
 .key:active {
     background: var(--key-pressed);
 }

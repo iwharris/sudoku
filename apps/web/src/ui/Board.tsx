@@ -1,4 +1,4 @@
-import { isGiven, ROWS, type CellIndex } from '@sudoku/core';
+import { digitsIn, isGiven, ROWS, type CellIndex, type Digit } from '@sudoku/core';
 import { useEffect, useRef, type Ref } from 'react';
 import type { Game } from '../game/useGame';
 import styles from './Board.module.css';
@@ -37,6 +37,7 @@ interface CellProps {
 function Cell({ cell, game, ref }: CellProps) {
     const { board, conflicts, selected, select } = game;
     const value = board.values[cell];
+    const notes = digitsIn(board.candidates[cell]);
     const given = isGiven(board, cell);
     const position = `Row ${Math.floor(cell / 9) + 1}, column ${(cell % 9) + 1}`;
 
@@ -44,7 +45,7 @@ function Cell({ cell, game, ref }: CellProps) {
         <div
             ref={ref}
             role="gridcell"
-            aria-label={`${position}: ${value || 'empty'}`}
+            aria-label={`${position}: ${value || describeNotes(notes)}`}
             aria-selected={cell === selected}
             aria-readonly={given}
             aria-invalid={conflicts.has(cell)}
@@ -53,7 +54,28 @@ function Cell({ cell, game, ref }: CellProps) {
             onClick={() => select(cell)}
             onFocus={() => select(cell)}
         >
-            {value || null}
+            {value || (notes.length > 0 && <Notes digits={notes} />)}
         </div>
     );
+}
+
+function Notes({ digits }: { digits: readonly Digit[] }) {
+    return (
+        <div className={styles.notes}>
+            {digits.map((digit) => (
+                <span key={digit} style={{ gridArea: notePosition(digit) }}>
+                    {digit}
+                </span>
+            ))}
+        </div>
+    );
+}
+
+/** Each digit keeps its own place in the cell: 1 at the top left, 9 at the bottom right. */
+function notePosition(digit: Digit): string {
+    return `${Math.ceil(digit / 3)} / ${((digit - 1) % 3) + 1}`;
+}
+
+function describeNotes(notes: readonly Digit[]): string {
+    return notes.length > 0 ? `empty, notes ${notes.join(', ')}` : 'empty';
 }

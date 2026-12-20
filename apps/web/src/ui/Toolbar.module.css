@@ -1,7 +1,6 @@
 .toolbar {
     display: grid;
-    grid-auto-flow: column;
-    grid-auto-columns: 1fr;
+    grid-template-columns: repeat(4, 1fr);
     gap: 0.25rem;
 }
 
@@ -13,6 +12,23 @@
     box-shadow: inset 0 0 0 1px var(--rule);
 }
 
-.tool:active {
+.tool:disabled {
+    opacity: 0.45;
+}
+
+.tool[aria-pressed='true'] {
+    background: var(--pencil);
+    box-shadow: none;
+    color: var(--paper);
+}
+
+.tool:enabled:active {
     background: var(--key-pressed);
+}
+
+@media (min-aspect-ratio: 1/1) {
+    .toolbar {
+        grid-template-columns: repeat(2, 1fr);
+        gap: 0.5rem;
+    }
 }
