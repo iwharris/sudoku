@@ -63,7 +63,7 @@ const PAIRS = [
     ['ink', 'paper'],
     ['pen', 'paper'],
     ['pencil', 'paper'],
-    ['ink', 'highlighter'],
+    ['ink', 'highlighter'], // also the selected cell's ring
     ['pen', 'highlighter'],
     ['pencil', 'highlighter'],
     ['ink', 'peer'],
