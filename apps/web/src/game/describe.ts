@@ -21,8 +21,8 @@ export function describeHouse({ type, index }: House): string {
     return type === 'box' ? `the ${BOX_NAMES[index]} box` : `${type} ${index + 1}`;
 }
 
-/** `1, 2 and 3`. */
-export function listDigits(digits: readonly number[]): string {
+/** `1, 2 and 3`, or `1, 2 or 3`. */
+export function listDigits(digits: readonly number[], conjunction: 'and' | 'or' = 'and'): string {
     if (digits.length < 2) return digits.join('');
-    return `${digits.slice(0, -1).join(', ')} and ${digits[digits.length - 1]}`;
+    return `${digits.slice(0, -1).join(', ')} ${conjunction} ${digits[digits.length - 1]}`;
 }
