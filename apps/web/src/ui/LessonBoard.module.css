@@ -1,0 +1,59 @@
+/* The arrows sit over the board, so both share one box. */
+.frame {
+    position: relative;
+}
+
+.board {
+    pointer-events: none;
+}
+
+.cell {
+    cursor: default;
+}
+
+.cell[data-mark='house'],
+.cell[data-mark='ruledOut'] {
+    background: var(--peer);
+}
+
+.cell[data-mark='source'] {
+    background: var(--match);
+}
+
+.cell[data-mark='focus'] {
+    background: var(--highlighter);
+    box-shadow: inset 0 0 0 2px var(--ink);
+}
+
+.cell[data-mark='answer'] {
+    background: var(--hint);
+    box-shadow: inset 0 0 0 2px var(--ink);
+    color: var(--pen);
+}
+
+.cross {
+    color: var(--pencil);
+    font-size: 5cqw;
+}
+
+/* The board's 2px border is outside the 9x9 the arrows are drawn on. */
+.arrows {
+    position: absolute;
+    inset: 2px;
+    width: calc(100% - 4px);
+    height: calc(100% - 4px);
+    overflow: visible;
+    pointer-events: none;
+}
+
+.arrows line {
+    stroke: var(--pen);
+    stroke-width: 0.07;
+    stroke-linecap: round;
+    /* Digits it passes over stay readable. */
+    opacity: 0.6;
+}
+
+.arrows polygon {
+    fill: var(--pen);
+}

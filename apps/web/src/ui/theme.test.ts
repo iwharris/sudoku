@@ -85,6 +85,7 @@ const PAIRS = [
     ['error', 'highlighter'], // a selected cell with a conflict
     ['pen', 'page'], // New game and the gear
     ['paper', 'ink'], // a pressed difficulty button
+    ['pencil', 'key-pressed'], // a lesson's disabled Previous button
 ];
 
 describe.each([

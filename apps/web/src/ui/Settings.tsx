@@ -38,11 +38,18 @@ interface SettingsDialogProps {
     settings: Settings;
     onChange: (change: Partial<Settings>) => void;
     onLoadBoard: () => void;
+    onOpenLessons: () => void;
     onClose: () => void;
 }
 
 /** Each change applies at once, so there is only a Done button. */
-export function SettingsDialog({ settings, onChange, onLoadBoard, onClose }: SettingsDialogProps) {
+export function SettingsDialog({
+    settings,
+    onChange,
+    onLoadBoard,
+    onOpenLessons,
+    onClose,
+}: SettingsDialogProps) {
     const name = useId();
     const autoNotesHint = useId();
     return (
@@ -97,6 +104,16 @@ export function SettingsDialog({ settings, onChange, onLoadBoard, onClose }: Set
                 }}
             >
                 Load a test board
+            </button>
+            <button
+                type="button"
+                className={styles.action}
+                onClick={() => {
+                    onClose();
+                    onOpenLessons();
+                }}
+            >
+                Lessons
             </button>
         </Dialog>
     );

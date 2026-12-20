@@ -1,4 +1,5 @@
-import type { CellIndex, Step } from '@sudoku/core';
+import type { Step } from '@sudoku/core';
+import { describeCell } from '../game/describe';
 import type { ShownHint } from '../game/useGame';
 import styles from './HintMessage.module.css';
 
@@ -29,8 +30,4 @@ function describeStep({ technique, placements: [{ digit }], evidence }: Step): s
         case 'fallback':
             return `It’s ${digit}, from the solution. Hints can’t explain this one yet.`;
     }
-}
-
-function describeCell(cell: CellIndex): string {
-    return `row ${Math.floor(cell / 9) + 1}, column ${(cell % 9) + 1}`;
 }

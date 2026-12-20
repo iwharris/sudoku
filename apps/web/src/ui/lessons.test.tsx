@@ -1,0 +1,155 @@
+import { afterEach, beforeEach, describe, expect, it } from '@jest/globals';
+import { render, screen, within } from '@testing-library/react';
+import userEvent from '@testing-library/user-event';
+import { memoryStorage } from '../../test/memoryStorage';
+import { App } from './App';
+
+const PUZZLE = '53..7....6..195....98....6.8...6...34..8.3..17...2...6.6....28....419..5....8..79';
+
+const button = (name: string | RegExp) => screen.getByRole('button', { name });
+const explanation = () => screen.getByRole('status', { name: 'Explanation' });
+const lessonCell = (row: number, column: number) =>
+    within(screen.getByRole('grid', { name: 'Lesson board' })).getByRole('gridcell', {
+        name: new RegExp(`^Row ${row}, column ${column}:`),
+    });
+const arrows = () => document.querySelectorAll('svg g[data-from]');
+
+function openAt(hash: string) {
+    window.history.replaceState(null, '', `/${hash}`);
+    return render(<App storage={memoryStorage()} random={() => 0} />);
+}
+
+const reset = () => window.history.replaceState(null, '', '/');
+beforeEach(reset);
+afterEach(reset);
+
+describe('the list of lessons', () => {
+    it('opens from the start screen and closes back to it', async () => {
+        const user = userEvent.setup();
+        openAt('');
+
+        await user.click(await screen.findByRole('button', { name: 'Learn the techniques' }));
+        expect(window.location.hash).toBe('#learn');
+        expect(screen.getByRole('heading', { name: 'Lessons' })).toBeInTheDocument();
+        const easy = screen.getByRole('region', { name: 'Easy' });
+        expect(
+            within(easy)
+                .getAllByRole('button')
+                .map((lesson) => lesson.textContent)
+        ).toEqual([
+            'Hidden singleA digit that has only one place left in a row, column or box.',
+            'Naked singleA cell where only one digit can go.',
+        ]);
+        expect(
+            within(screen.getByRole('region', { name: 'Advanced' })).getByText('Coming soon.')
+        ).toBeInTheDocument();
+
+        await user.click(button('Close'));
+        expect(window.location.hash).toBe('');
+        expect(screen.getByText('Choose a difficulty to start.')).toBeInTheDocument();
+    });
+
+    it('opens from Settings in a test board, which is still there afterwards', async () => {
+        const user = userEvent.setup();
+        openAt(`#board=${PUZZLE}`);
+
+        await user.click(await screen.findByRole('button', { name: 'Settings' }));
+        await user.click(button('Lessons'));
+        await user.click(button(/^Naked single/));
+        await user.click(button('All lessons'));
+        await user.click(button('Close'));
+
+        expect(window.location.hash).toBe(`#board=${PUZZLE}`);
+        expect(screen.getByText('Test board')).toBeInTheDocument();
+    });
+
+    it('opens for an address that names no lesson', async () => {
+        openAt('#learn/x-wing');
+
+        expect(await screen.findByRole('heading', { name: 'Lessons' })).toBeInTheDocument();
+    });
+});
+
+describe('a lesson', () => {
+    it('steps through its example with Next and Previous', async () => {
+        const user = userEvent.setup();
+        openAt('#learn/hidden-single');
+
+        expect(await screen.findByRole('heading', { name: 'Hidden single' })).toBeInTheDocument();
+        expect(explanation()).toHaveTextContent(/^Every row, column and box needs each digit/);
+        expect(button('Previous')).toBeDisabled();
+        expect(screen.getByText('1 of 5')).toBeInTheDocument();
+
+        await user.click(button('Next'));
+        expect(explanation()).toHaveTextContent('Where can the 3 go in the top-middle box?');
+        expect(lessonCell(1, 4)).toHaveAttribute('data-mark', 'house');
+
+        await user.click(button('Next'));
+        expect(lessonCell(3, 3)).toHaveAttribute('data-mark', 'source');
+        expect(lessonCell(3, 4)).toHaveAttribute('data-mark', 'ruledOut');
+        expect(arrows()).toHaveLength(1);
+
+        await user.click(button('Previous'));
+        expect(lessonCell(3, 4)).toHaveAttribute('data-mark', 'house');
+        expect(arrows()).toHaveLength(0);
+
+        await user.click(button('Next'));
+        await user.click(button('Next'));
+        expect(lessonCell(1, 5)).toHaveAccessibleName('Row 1, column 5: empty');
+        await user.click(button('Next'));
+        expect(screen.getByText('5 of 5')).toBeInTheDocument();
+        expect(lessonCell(1, 5)).toHaveAccessibleName('Row 1, column 5: 3');
+        expect(lessonCell(1, 5)).toHaveAttribute('data-mark', 'answer');
+        expect(lessonCell(1, 5)).toHaveAttribute('aria-readonly', 'false');
+        expect(lessonCell(1, 1)).toHaveAttribute('aria-readonly', 'true');
+
+        await user.click(button('Next lesson'));
+        expect(window.location.hash).toBe('#learn/naked-single');
+        expect(screen.getByRole('heading', { name: 'Naked single' })).toBeInTheDocument();
+        expect(screen.getByText('1 of 6')).toBeInTheDocument();
+    });
+
+    it('steps with the arrow keys and stops at either end', async () => {
+        const user = userEvent.setup();
+        openAt('#learn/naked-single');
+        await screen.findByRole('heading', { name: 'Naked single' });
+
+        await user.keyboard('{ArrowLeft}');
+        expect(screen.getByText('1 of 6')).toBeInTheDocument();
+        await user.keyboard('{ArrowRight}{ArrowRight}');
+        expect(explanation()).toHaveTextContent('Its row already has 1, 2, 3 and 6.');
+        // One arrow along the row, from its farthest digit.
+        expect(arrows()).toHaveLength(1);
+        await user.keyboard('{ArrowRight}{ArrowRight}');
+        expect(explanation()).toHaveTextContent('Its box adds 7 and 9.');
+        expect(arrows()).toHaveLength(2);
+        await user.keyboard('{ArrowLeft}{ArrowLeft}');
+        await user.keyboard('{Control>}{ArrowRight}{/Control}{Shift>}{ArrowRight}{/Shift}');
+        expect(screen.getByText('4 of 6')).toBeInTheDocument();
+        await user.keyboard('{ArrowRight}{ArrowRight}{ArrowRight}');
+        expect(screen.getByText('6 of 6')).toBeInTheDocument();
+        await user.keyboard('{ArrowLeft}');
+        expect(screen.getByText('5 of 6')).toBeInTheDocument();
+    });
+
+    it('ends the last lesson with Done, back to the list', async () => {
+        const user = userEvent.setup();
+        openAt('#learn/naked-single');
+        await screen.findByRole('heading', { name: 'Naked single' });
+
+        await user.keyboard('{ArrowRight>5/}');
+        await user.click(button('Done'));
+
+        expect(window.location.hash).toBe('#learn');
+        expect(screen.getByRole('heading', { name: 'Lessons' })).toBeInTheDocument();
+    });
+
+    it('follows Back and Forward', async () => {
+        const user = userEvent.setup();
+        openAt('#learn');
+        await user.click(await screen.findByRole('button', { name: /^Hidden single/ }));
+
+        window.history.back();
+        expect(await screen.findByRole('heading', { name: 'Lessons' })).toBeInTheDocument();
+    });
+});

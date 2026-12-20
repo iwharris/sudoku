@@ -21,6 +21,7 @@ interface GameViewProps {
     settings: Settings;
     onSettingsChange: (change: Partial<Settings>) => void;
     onLoadBoard: () => void;
+    onOpenLessons: () => void;
     onCloseTestBoard: () => void;
     /** Whether a dialog from outside this view is open over it. */
     covered: boolean;
@@ -33,6 +34,7 @@ export function GameView({
     settings,
     onSettingsChange,
     onLoadBoard,
+    onOpenLessons,
     onCloseTestBoard,
     covered,
 }: GameViewProps) {
@@ -106,6 +108,7 @@ export function GameView({
                     settings={settings}
                     onChange={onSettingsChange}
                     onLoadBoard={onLoadBoard}
+                    onOpenLessons={onOpenLessons}
                     onClose={() => setSettingsOpen(false)}
                 />
             )}
