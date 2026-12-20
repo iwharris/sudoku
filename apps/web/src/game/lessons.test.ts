@@ -209,9 +209,30 @@ describe('the pointing lesson', () => {
     });
 });
 
+describe.each([
+    [
+        'hidden-pair',
+        'So these cells have to hold the 6 and 8, and their notes for 4, 5 and 9 can go. That rules out 4 notes.',
+    ],
+    [
+        'hidden-triple',
+        'So these cells have to hold the 3, 5 and 6, and their notes for 2, 8 and 9 can go. That rules out 5 notes.',
+    ],
+])('the %s lesson', (slug, text) => {
+    it('names the digits it rules out', () => {
+        const lesson = LESSONS.find((other) => other.slug === slug)!;
+        expect(walkThrough(lesson).frames[2].text).toBe(text);
+    });
+});
+
 it('names a lesson whose example isn’t followed by a single', () => {
-    const pointing = byTechnique('pointing');
-    const lesson = { ...pointing, position: `${pointing.position}836` };
+    // A valid board from the Hard set, where pointing is followed by another pointing.
+    const position =
+        '5..78....+74+3.+516+8.9.8.465..+2..+4.+81.34.....+8.58.7+5.......469.2.8+6+821.+5.4....+824..6:';
+    const board = parsePosition(position);
+    expect(hasUniqueSolution(board.values)).toBe(true);
+    expect(nextStep(applyStep(board, nextStep(board)!))?.technique).toBe('pointing');
+    const lesson = { ...byTechnique('pointing'), position };
     expect(() => walkThrough(lesson)).toThrow(
         'The example for Pointing isn’t followed by a single'
     );

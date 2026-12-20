@@ -245,4 +245,12 @@ describe('the labels of a lesson board', () => {
         render(<LessonBoard board={withNotes(maskOf(3, 5))} frame={frame([], [])} />);
         expect(lessonCell(1, 1)).toHaveAccessibleName('Row 1, column 1: empty, notes 3, 5');
     });
+
+    it('drops a placed digit from the notes around it', () => {
+        const placed = { ...frame([], []), placed: [{ cell: 1, digit: 3 as const }] };
+        render(<LessonBoard board={withNotes(maskOf(3, 5))} frame={placed} />);
+        expect(lessonCell(1, 1)).toHaveAccessibleName('Row 1, column 1: empty, notes 5');
+        expect(within(lessonCell(1, 1)).queryByText('3')).toBeNull();
+        expect(lessonCell(1, 2)).toHaveAccessibleName('Row 1, column 2: 3');
+    });
 });
