@@ -35,13 +35,14 @@ export function SettingsButton({ onClick }: { onClick: () => void }) {
 
 interface SettingsDialogProps {
     settings: Settings;
-    onThemeChange: (theme: ThemeChoice) => void;
+    onChange: (change: Partial<Settings>) => void;
     onClose: () => void;
 }
 
 /** Each change applies at once, so there is only a Done button. */
-export function SettingsDialog({ settings, onThemeChange, onClose }: SettingsDialogProps) {
+export function SettingsDialog({ settings, onChange, onClose }: SettingsDialogProps) {
     const name = useId();
+    const autoNotesHint = useId();
     return (
         <Dialog title="Settings" closeLabel="Done" onClose={onClose}>
             <fieldset className={styles.setting}>
@@ -56,13 +57,30 @@ export function SettingsDialog({ settings, onThemeChange, onClose }: SettingsDia
                                 checked={settings.theme === theme}
                                 // The dialog starts on the current choice, not the first one.
                                 data-autofocus={settings.theme === theme || undefined}
-                                onChange={() => onThemeChange(theme)}
+                                onChange={() => onChange({ theme })}
                             />
                             <span className={styles.label}>{THEME_NAMES[theme]}</span>
                         </label>
                     ))}
                 </div>
             </fieldset>
+            <div className={styles.setting}>
+                <label className={styles.toggle}>
+                    <span className={styles.toggleName}>Auto-fill notes</span>
+                    <input
+                        type="checkbox"
+                        role="switch"
+                        className={styles.switch}
+                        aria-describedby={autoNotesHint}
+                        checked={settings.autoNotes}
+                        onChange={(event) => onChange({ autoNotes: event.target.checked })}
+                    />
+                </label>
+                <p id={autoNotesHint} className={styles.hint}>
+                    Shows every digit an empty cell can still hold. Your own notes come back when
+                    you turn this off.
+                </p>
+            </div>
         </Dialog>
     );
 }

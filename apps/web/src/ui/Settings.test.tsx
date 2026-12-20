@@ -4,19 +4,25 @@ import { readFileSync } from 'node:fs';
 import { join } from 'node:path';
 import { render, screen, within } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
-import type { ThemeChoice } from '../game/settings';
+import { DEFAULT_SETTINGS, type Settings, type ThemeChoice } from '../game/settings';
 import { SettingsButton, SettingsDialog } from './Settings';
 
-const openDialog = (theme: ThemeChoice = 'system') => {
-    const onThemeChange = jest.fn<(theme: ThemeChoice) => void>();
+const openDialog = (settings: Partial<Settings> = {}) => {
+    const onChange = jest.fn<(change: Partial<Settings>) => void>();
     const onClose = jest.fn<() => void>();
-    render(<SettingsDialog settings={{ theme }} onThemeChange={onThemeChange} onClose={onClose} />);
-    return { onThemeChange, onClose };
+    render(
+        <SettingsDialog
+            settings={{ ...DEFAULT_SETTINGS, ...settings }}
+            onChange={onChange}
+            onClose={onClose}
+        />
+    );
+    return { onChange, onClose };
 };
 
 describe('SettingsDialog', () => {
     it('shows the current theme as checked', () => {
-        openDialog('dark');
+        openDialog({ theme: 'dark' });
 
         const group = screen.getByRole('group', { name: 'Theme' });
         expect(within(group).getByRole('radio', { name: 'Dark' })).toBeChecked();
@@ -27,18 +33,29 @@ describe('SettingsDialog', () => {
     it.each<ThemeChoice>(['light', 'dark', 'system'])(
         'starts with focus on the current theme, %s',
         (theme) => {
-            openDialog(theme);
+            openDialog({ theme });
 
             expect(screen.getByRole('radio', { checked: true })).toHaveFocus();
         }
     );
 
     it('reports a new theme', async () => {
-        const { onThemeChange } = openDialog('system');
+        const { onChange } = openDialog({ theme: 'system' });
 
         await userEvent.setup().click(screen.getByRole('radio', { name: 'Light' }));
 
-        expect(onThemeChange).toHaveBeenCalledWith('light');
+        expect(onChange).toHaveBeenCalledWith({ theme: 'light' });
+    });
+
+    it.each([true, false])('switches auto-fill notes when it is %s', async (autoNotes) => {
+        const { onChange } = openDialog({ autoNotes });
+        const toggle = screen.getByRole<HTMLInputElement>('switch', { name: 'Auto-fill notes' });
+        expect(toggle.checked).toBe(autoNotes);
+        expect(toggle).toHaveAccessibleDescription(/every digit an empty cell can still hold/);
+
+        await userEvent.setup().click(toggle);
+
+        expect(onChange).toHaveBeenCalledWith({ autoNotes: !autoNotes });
     });
 
     it('closes with Done', async () => {

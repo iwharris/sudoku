@@ -2,6 +2,7 @@ import { describe, expect, it, jest } from '@jest/globals';
 import { digitsIn } from './candidates';
 import type { Digit } from './digits';
 import { parseBoard, parseValues } from './format';
+import type { Move } from './moves';
 import type { SavedBoard } from './save';
 import { createSession, restoreSession, type GameSession } from './session';
 import { PUZZLE, SOLUTION } from './testing/fixtures';
@@ -136,6 +137,8 @@ describe('serialize and restoreSession', () => {
         }
     });
 
+    const ruleOut: Move = { type: 'eliminate', targets: [{ cell: 2, digit: 4 }], auto: true };
+
     function savedGame() {
         const session = newSession();
         session.dispatch({ type: 'toggleCandidate', cell: 3, digit: 6 });
@@ -145,6 +148,36 @@ describe('serialize and restoreSession', () => {
         session.dispatch({ type: 'clearValue', cell: 2 });
         return throughJson(session);
     }
+
+    it('keeps digits ruled out of the auto-filled notes, with their undo history', () => {
+        const session = newSession();
+        session.dispatch(ruleOut);
+
+        const restored = restoreSession(throughJson(session))!;
+        expect(digitsIn(restored.getSnapshot().board.ruledOut[2])).toEqual([4]);
+        restored.undo();
+        expect(digitsIn(restored.getSnapshot().board.ruledOut[2])).toEqual([]);
+    });
+
+    it('resumes a game saved before auto-fill, with its undo history', () => {
+        const saved = savedGame();
+        delete saved.start.ruledOut;
+        delete saved.board.ruledOut;
+
+        expect(restoreSession(saved)!.getSnapshot()).toEqual(
+            restoreSession(savedGame())!.getSnapshot()
+        );
+        expect(restoreSession(saved)!.getSnapshot().canUndo).toBe(true);
+    });
+
+    it.each([[[0]], [Array(81).fill(512)], ['nope']])(
+        'keeps the game when its ruled out digits are unusable (%#)',
+        (ruledOut) => {
+            const { board } = restoreSession(withBoard({ ruledOut }))!.getSnapshot();
+
+            expect(board.ruledOut).toEqual(Array(81).fill(0));
+        }
+    );
 
     function withBoard(damage: object) {
         const saved = savedGame();
@@ -164,6 +197,11 @@ describe('serialize and restoreSession', () => {
         ['a move with a bad digit', { moves: [{ type: 'setValue', cell: 2, digit: 0 }] }],
         ['a bad elimination', { moves: [{ type: 'eliminate', targets: [{ cell: 2 }] }] }],
         ['an elimination with no targets', { moves: [{ type: 'eliminate' }] }],
+        [
+            'a note with a bad auto flag',
+            { moves: [{ type: 'toggleCandidate', cell: 2, digit: 4, auto: 1 }] },
+        ],
+        ['an elimination with a bad auto flag', { moves: [{ ...ruleOut, auto: 'yes' }] }],
         ['no moves', { moves: undefined }],
         ['a position past the end', { position: 6 }],
         ['a negative position', { position: -1 }],

@@ -1,6 +1,7 @@
 import { describe, expect, it } from '@jest/globals';
 import type { Board } from './board';
-import { computeCandidates, digitsIn, maskOf } from './candidates';
+import { autoCandidates, computeCandidates, digitsIn, maskOf } from './candidates';
+import type { Digit } from './digits';
 import { parseBoard } from './format';
 import { applyMove, type Move } from './moves';
 import { PUZZLE } from './testing/fixtures';
@@ -132,6 +133,86 @@ describe('fillCandidates', () => {
 
         expect(board.candidates).toEqual(computeCandidates(board.values));
         expect(board.candidates[EMPTY]).toBe(maskOf(1, 2, 4));
+    });
+});
+
+describe('auto-filled notes', () => {
+    const autoNotes = (board: Board, cell: number) => digitsIn(autoCandidates(board)[cell]);
+    const ruleOut = (cell: number, ...digits: Digit[]): Move => ({
+        type: 'eliminate',
+        targets: digits.map((digit) => ({ cell, digit })),
+        auto: true,
+    });
+    const toggle = (cell: number, digit: Digit): Move => ({
+        type: 'toggleCandidate',
+        cell,
+        digit,
+        auto: true,
+    });
+
+    it('drops a placed digit from peers, and brings it back when cleared', () => {
+        const placed = play({ type: 'setValue', cell: EMPTY, digit: 2 });
+        expect(autoNotes(play(), PEER)).toEqual([2, 6]);
+        expect(autoNotes(placed, PEER)).toEqual([6]);
+
+        const cleared = applyMove(placed, { type: 'clearValue', cell: EMPTY });
+        expect(autoNotes(cleared, PEER)).toEqual([2, 6]);
+        expect(autoNotes(cleared, EMPTY)).toEqual([1, 2, 4]);
+    });
+
+    it('brings back the old digit when another replaces it', () => {
+        const board = play(
+            { type: 'setValue', cell: EMPTY, digit: 2 },
+            { type: 'setValue', cell: EMPTY, digit: 4 }
+        );
+
+        expect(autoNotes(board, PEER)).toEqual([2, 6]);
+    });
+
+    it('toggles a digit off and on again', () => {
+        const off = play(toggle(EMPTY, 4));
+
+        expect(autoNotes(off, EMPTY)).toEqual([1, 2]);
+        expect(autoNotes(applyMove(off, toggle(EMPTY, 4)), EMPTY)).toEqual([1, 2, 4]);
+    });
+
+    it('keeps a digit ruled out as the board changes', () => {
+        const board = play(
+            ruleOut(PEER, 2),
+            { type: 'setValue', cell: EMPTY, digit: 2 },
+            { type: 'clearValue', cell: EMPTY },
+            { type: 'setValue', cell: PEER, digit: 6 },
+            { type: 'clearValue', cell: PEER }
+        );
+
+        expect(autoNotes(board, PEER)).toEqual([6]);
+    });
+
+    it("is separate from the player's own notes", () => {
+        const own = play({ type: 'toggleCandidate', cell: EMPTY, digit: 4 });
+        const both = [toggle(EMPTY, 4), ruleOut(EMPTY, 1)].reduce(applyMove, own);
+
+        expect(both.candidates).toEqual(own.candidates);
+        expect(autoNotes(own, EMPTY)).toEqual([1, 2, 4]);
+        expect(autoNotes(both, EMPTY)).toEqual([2]);
+    });
+
+    it.each<[string, Move]>([
+        ['toggling a digit that a peer holds', toggle(EMPTY, 5)],
+        ['toggling on a given', toggle(GIVEN, 1)],
+        ['toggling off the board', toggle(81, 1)],
+        ['ruling out a digit that a peer holds', ruleOut(EMPTY, 5)],
+        ['ruling out on a given', ruleOut(GIVEN, 1)],
+        ['ruling out off the board', ruleOut(81, 1)],
+        ['ruling out nothing', ruleOut(EMPTY)],
+    ])('returns the same board for %s', (_, move) => {
+        const board = play();
+        expect(applyMove(board, move)).toBe(board);
+    });
+
+    it('returns the same board for ruling out a digit twice', () => {
+        const board = play(ruleOut(EMPTY, 4));
+        expect(applyMove(board, ruleOut(EMPTY, 4))).toBe(board);
     });
 });
 

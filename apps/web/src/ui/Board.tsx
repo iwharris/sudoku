@@ -53,7 +53,7 @@ interface CellProps {
 function Cell({ cell, game, highlight, ref }: CellProps) {
     const { board, conflicts, selected, select } = game;
     const value = board.values[cell];
-    const notes = digitsIn(board.candidates[cell]);
+    const notes = digitsIn(game.notes[cell]);
     const given = isGiven(board, cell);
     const position = `Row ${Math.floor(cell / 9) + 1}, column ${(cell % 9) + 1}`;
 

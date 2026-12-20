@@ -16,16 +16,22 @@ const game = (): ActiveGame => ({
     session: createSession(parseValues(PUZZLE)),
 });
 
+const view = (active: ActiveGame, autoNotes: boolean) => (
+    <GameView
+        game={active}
+        saveFailed={false}
+        onStart={() => {}}
+        settings={{ ...DEFAULT_SETTINGS, autoNotes }}
+        onSettingsChange={() => {}}
+    />
+);
+
+let setAutoNotes: (on: boolean) => void;
+
 beforeEach(() => {
-    render(
-        <GameView
-            game={game()}
-            saveFailed={false}
-            onStart={() => {}}
-            settings={DEFAULT_SETTINGS}
-            onThemeChange={() => {}}
-        />
-    );
+    const active = game();
+    const { rerender } = render(view(active, false));
+    setAutoNotes = (on) => rerender(view(active, on));
 });
 
 describe('board', () => {
@@ -255,6 +261,53 @@ describe('notes', () => {
         await user.click(getCell(1, 3));
         await user.keyboard('n124{Backspace}');
         expect(getCell(1, 3)).toHaveAccessibleName('Row 1, column 3: empty');
+
+        await user.click(screen.getByRole('button', { name: 'Undo' }));
+        expect(getCell(1, 3)).toHaveAccessibleName('Row 1, column 3: empty, notes 1, 2, 4');
+    });
+});
+
+describe('auto-filled notes', () => {
+    beforeEach(() => setAutoNotes(true));
+
+    it('shows the possible digits, and follows digits as they are placed and erased', async () => {
+        const user = userEvent.setup();
+        expect(getCell(1, 3)).toHaveAccessibleName('Row 1, column 3: empty, notes 1, 2, 4');
+        expect(getCell(1, 4)).toHaveAccessibleName('Row 1, column 4: empty, notes 2, 6');
+
+        await user.click(getCell(1, 3));
+        await user.keyboard('2');
+        expect(getCell(1, 4)).toHaveAccessibleName('Row 1, column 4: empty, notes 6');
+
+        await user.keyboard('{Backspace}');
+        expect(getCell(1, 3)).toHaveAccessibleName('Row 1, column 3: empty, notes 1, 2, 4');
+        expect(getCell(1, 4)).toHaveAccessibleName('Row 1, column 4: empty, notes 2, 6');
+    });
+
+    it('keeps a digit removed by hand out until it is put back', async () => {
+        const user = userEvent.setup();
+        await user.click(getCell(1, 4));
+        await user.keyboard('n2n{ArrowLeft}2{Backspace}');
+        expect(getCell(1, 4)).toHaveAccessibleName('Row 1, column 4: empty, notes 6');
+
+        await user.keyboard('{ArrowRight}n2');
+        expect(getCell(1, 4)).toHaveAccessibleName('Row 1, column 4: empty, notes 2, 6');
+    });
+
+    it('does not add a digit that the cell cannot hold', async () => {
+        const user = userEvent.setup();
+        await user.click(getCell(1, 3));
+        await user.keyboard('n5');
+
+        expect(getCell(1, 3)).toHaveAccessibleName('Row 1, column 3: empty, notes 1, 2, 4');
+        expect(screen.getByRole('button', { name: 'Undo' })).toBeDisabled();
+    });
+
+    it('undoes removing a digit', async () => {
+        const user = userEvent.setup();
+        await user.click(getCell(1, 3));
+        await user.keyboard('n4');
+        expect(getCell(1, 3)).toHaveAccessibleName('Row 1, column 3: empty, notes 1, 2');
 
         await user.click(screen.getByRole('button', { name: 'Undo' }));
         expect(getCell(1, 3)).toHaveAccessibleName('Row 1, column 3: empty, notes 1, 2, 4');

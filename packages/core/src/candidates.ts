@@ -1,4 +1,4 @@
-import type { Values } from './board';
+import type { Board, Values } from './board';
 import { DIGITS, type Digit } from './digits';
 import { PEERS } from './houses';
 
@@ -30,4 +30,9 @@ export function computeCandidates(values: Values): CandidateMask[] {
         }
         return mask;
     });
+}
+
+/** The notes to show under auto-fill: every possible digit, less those the player ruled out. */
+export function autoCandidates({ values, ruledOut }: Board): CandidateMask[] {
+    return computeCandidates(values).map((mask, cell) => mask & ~ruledOut[cell]);
 }

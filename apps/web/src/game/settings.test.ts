@@ -1,19 +1,34 @@
 import { describe, expect, it } from '@jest/globals';
 import { act, renderHook, waitFor } from '@testing-library/react';
 import { memoryStorage } from '../../test/memoryStorage';
-import { parseSettings, SETTINGS_KEY, THEMES, useSettings } from './settings';
+import { DEFAULT_SETTINGS, parseSettings, SETTINGS_KEY, THEMES, useSettings } from './settings';
 import type { GameStorage } from './storage';
 
 describe('parseSettings', () => {
     it.each([null, '', 'not json', 'null', '[]', '{}', '{"theme":"blue"}', '{"theme":3}'])(
         'falls back to System for %p',
         (json) => {
-            expect(parseSettings(json)).toEqual({ theme: 'system' });
+            expect(parseSettings(json)).toEqual(DEFAULT_SETTINGS);
         }
     );
 
     it.each(THEMES)('reads %s', (theme) => {
-        expect(parseSettings(JSON.stringify({ theme }))).toEqual({ theme });
+        expect(parseSettings(JSON.stringify({ theme }))).toEqual({ ...DEFAULT_SETTINGS, theme });
+    });
+
+    it('reads auto-fill notes', () => {
+        expect(parseSettings('{"autoNotes":true}').autoNotes).toBe(true);
+    });
+
+    it('keeps the settings it can read when another is bad', () => {
+        expect(parseSettings('{"theme":"blue","autoNotes":true}')).toEqual({
+            theme: 'system',
+            autoNotes: true,
+        });
+        expect(parseSettings('{"theme":"dark","autoNotes":"yes"}')).toEqual({
+            theme: 'dark',
+            autoNotes: false,
+        });
     });
 });
 
@@ -23,20 +38,22 @@ describe('useSettings', () => {
         const { result } = renderHook(() => useSettings(storage));
 
         expect(result.current.settings).toBeUndefined();
-        await waitFor(() => expect(result.current.settings).toEqual({ theme: 'dark' }));
+        await waitFor(() =>
+            expect(result.current.settings).toEqual({ ...DEFAULT_SETTINGS, theme: 'dark' })
+        );
     });
 
     it('defaults to System when nothing is saved', async () => {
         const { result } = renderHook(() => useSettings(memoryStorage()));
 
-        await waitFor(() => expect(result.current.settings).toEqual({ theme: 'system' }));
+        await waitFor(() => expect(result.current.settings).toEqual(DEFAULT_SETTINGS));
     });
 
     it('defaults to System when reading fails', async () => {
         const storage: GameStorage = { ...memoryStorage(), getItem: () => Promise.reject() };
         const { result } = renderHook(() => useSettings(storage));
 
-        await waitFor(() => expect(result.current.settings).toEqual({ theme: 'system' }));
+        await waitFor(() => expect(result.current.settings).toEqual(DEFAULT_SETTINGS));
     });
 
     it('saves a new theme', async () => {
@@ -44,10 +61,22 @@ describe('useSettings', () => {
         const { result } = renderHook(() => useSettings(memoryStorage(entries)));
         await waitFor(() => expect(result.current.settings).toBeDefined());
 
-        act(() => result.current.setTheme('light'));
+        act(() => result.current.changeSettings({ theme: 'light' }));
 
-        expect(result.current.settings).toEqual({ theme: 'light' });
-        await waitFor(() => expect(entries.get(SETTINGS_KEY)).toBe('{"theme":"light"}'));
+        expect(result.current.settings).toEqual({ ...DEFAULT_SETTINGS, theme: 'light' });
+        await waitFor(() =>
+            expect(parseSettings(entries.get(SETTINGS_KEY)!)).toEqual(result.current.settings)
+        );
+    });
+
+    it('changes one setting without resetting the others', async () => {
+        const { result } = renderHook(() => useSettings(memoryStorage()));
+        await waitFor(() => expect(result.current.settings).toBeDefined());
+
+        act(() => result.current.changeSettings({ theme: 'dark' }));
+        act(() => result.current.changeSettings({ autoNotes: true }));
+
+        expect(result.current.settings).toEqual({ theme: 'dark', autoNotes: true });
     });
 
     it('keeps the new theme when saving fails', async () => {
@@ -55,8 +84,8 @@ describe('useSettings', () => {
         const { result } = renderHook(() => useSettings(storage));
         await waitFor(() => expect(result.current.settings).toBeDefined());
 
-        act(() => result.current.setTheme('dark'));
+        act(() => result.current.changeSettings({ theme: 'dark' }));
 
-        expect(result.current.settings).toEqual({ theme: 'dark' });
+        expect(result.current.settings).toEqual({ ...DEFAULT_SETTINGS, theme: 'dark' });
     });
 });

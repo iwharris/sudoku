@@ -13,7 +13,7 @@ interface AppProps {
 
 export function App({ storage, random }: AppProps) {
     const { game, saveFailed, startGame } = useCurrentGame(storage, random);
-    const { settings, setTheme } = useSettings(storage);
+    const { settings, changeSettings } = useSettings(storage);
     const theme = settings?.theme;
 
     // Until settings load, the theme index.html applied before first paint stands.
@@ -23,7 +23,13 @@ export function App({ storage, random }: AppProps) {
 
     if (game === undefined || settings === undefined) return null;
     if (game === null)
-        return <StartScreen onStart={startGame} settings={settings} onThemeChange={setTheme} />;
+        return (
+            <StartScreen
+                onStart={startGame}
+                settings={settings}
+                onSettingsChange={changeSettings}
+            />
+        );
     return (
         // The key gives each game its own selection, notes mode and dialogs.
         <GameView
@@ -32,7 +38,7 @@ export function App({ storage, random }: AppProps) {
             saveFailed={saveFailed}
             onStart={startGame}
             settings={settings}
-            onThemeChange={setTheme}
+            onSettingsChange={changeSettings}
         />
     );
 }

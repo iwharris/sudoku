@@ -1,6 +1,6 @@
 import type { Difficulty } from '@sudoku/core';
 import { useState } from 'react';
-import type { Settings, ThemeChoice } from '../game/settings';
+import type { Settings } from '../game/settings';
 import { DifficultyPicker } from './DifficultyPicker';
 import { SettingsButton, SettingsDialog } from './Settings';
 import styles from './StartScreen.module.css';
@@ -8,10 +8,10 @@ import styles from './StartScreen.module.css';
 interface StartScreenProps {
     onStart: (difficulty: Difficulty) => void;
     settings: Settings;
-    onThemeChange: (theme: ThemeChoice) => void;
+    onSettingsChange: (change: Partial<Settings>) => void;
 }
 
-export function StartScreen({ onStart, settings, onThemeChange }: StartScreenProps) {
+export function StartScreen({ onStart, settings, onSettingsChange }: StartScreenProps) {
     const [settingsOpen, setSettingsOpen] = useState(false);
     return (
         <main className={styles.screen}>
@@ -24,7 +24,7 @@ export function StartScreen({ onStart, settings, onThemeChange }: StartScreenPro
             {settingsOpen && (
                 <SettingsDialog
                     settings={settings}
-                    onThemeChange={onThemeChange}
+                    onChange={onSettingsChange}
                     onClose={() => setSettingsOpen(false)}
                 />
             )}

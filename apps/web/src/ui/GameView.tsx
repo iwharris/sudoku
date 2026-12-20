@@ -1,6 +1,6 @@
 import type { Difficulty } from '@sudoku/core';
 import { useState } from 'react';
-import type { Settings, ThemeChoice } from '../game/settings';
+import type { Settings } from '../game/settings';
 import type { ActiveGame } from '../game/useCurrentGame';
 import { useGame } from '../game/useGame';
 import { Board } from './Board';
@@ -17,7 +17,7 @@ interface GameViewProps {
     saveFailed: boolean;
     onStart: (difficulty: Difficulty) => void;
     settings: Settings;
-    onThemeChange: (theme: ThemeChoice) => void;
+    onSettingsChange: (change: Partial<Settings>) => void;
 }
 
 export function GameView({
@@ -25,9 +25,9 @@ export function GameView({
     saveFailed,
     onStart,
     settings,
-    onThemeChange,
+    onSettingsChange,
 }: GameViewProps) {
-    const game = useGame(session);
+    const game = useGame(session, settings.autoNotes);
     const [choosing, setChoosing] = useState(false);
     const [winSeen, setWinSeen] = useState(false);
     const [settingsOpen, setSettingsOpen] = useState(false);
@@ -75,7 +75,7 @@ export function GameView({
             {settingsOpen && (
                 <SettingsDialog
                     settings={settings}
-                    onThemeChange={onThemeChange}
+                    onChange={onSettingsChange}
                     onClose={() => setSettingsOpen(false)}
                 />
             )}

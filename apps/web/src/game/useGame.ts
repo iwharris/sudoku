@@ -1,14 +1,18 @@
 import {
+    autoCandidates,
     digitsIn,
+    type CandidateMask,
     type CellIndex,
     type Digit,
     type GameSession,
     type GameState,
 } from '@sudoku/core';
-import { useState, useSyncExternalStore } from 'react';
+import { useMemo, useState, useSyncExternalStore } from 'react';
 import { neighbour, type Direction } from './navigation';
 
 export interface Game extends GameState {
+    /** The notes to show: the auto-filled ones if they are on, otherwise the player's own. */
+    readonly notes: readonly CandidateMask[];
     readonly selected: CellIndex | null;
     /** Whether digits go in as notes rather than values. */
     readonly notesMode: boolean;
@@ -23,13 +27,19 @@ export interface Game extends GameState {
     redo(): void;
 }
 
-export function useGame(session: GameSession): Game {
+export function useGame(session: GameSession, autoNotes: boolean): Game {
     const state = useSyncExternalStore(session.subscribe, session.getSnapshot);
+    const { board } = state;
+    const notes = useMemo(
+        () => (autoNotes ? autoCandidates(board) : board.candidates),
+        [autoNotes, board]
+    );
     const [selected, setSelected] = useState<CellIndex | null>(null);
     const [notesMode, setNotesMode] = useState(false);
 
     return {
         ...state,
+        notes,
         selected,
         notesMode,
         select: setSelected,
@@ -38,17 +48,22 @@ export function useGame(session: GameSession): Game {
         },
         enterDigit(digit) {
             if (selected === null) return;
-            const type = notesMode ? 'toggleCandidate' : 'setValue';
-            session.dispatch({ type, cell: selected, digit });
+            session.dispatch(
+                notesMode
+                    ? { type: 'toggleCandidate', cell: selected, digit, auto: autoNotes }
+                    : { type: 'setValue', cell: selected, digit }
+            );
         },
         erase() {
             if (selected === null) return;
-            if (state.board.values[selected] !== 0) {
+            if (board.values[selected] !== 0) {
                 session.dispatch({ type: 'clearValue', cell: selected });
             } else {
-                const notes = digitsIn(state.board.candidates[selected]);
-                const targets = notes.map((digit) => ({ cell: selected, digit }));
-                session.dispatch({ type: 'eliminate', targets });
+                const targets = digitsIn(notes[selected]).map((digit) => ({
+                    cell: selected,
+                    digit,
+                }));
+                session.dispatch({ type: 'eliminate', targets, auto: autoNotes });
             }
         },
         toggleNotesMode: () => setNotesMode((on) => !on),

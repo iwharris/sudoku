@@ -1,5 +1,5 @@
 import { isGiven, type Board, type CellIndex } from './board';
-import { computeCandidates, maskOf, type CandidateMask } from './candidates';
+import { autoCandidates, computeCandidates, maskOf, type CandidateMask } from './candidates';
 import type { Digit } from './digits';
 import { PEERS } from './houses';
 
@@ -8,11 +8,21 @@ export interface CellDigit {
     readonly digit: Digit;
 }
 
+/** Moves with `auto` change the auto-filled notes, and leave the player's own notes alone. */
 export type Move =
     | { readonly type: 'setValue'; readonly cell: CellIndex; readonly digit: Digit }
     | { readonly type: 'clearValue'; readonly cell: CellIndex }
-    | { readonly type: 'toggleCandidate'; readonly cell: CellIndex; readonly digit: Digit }
-    | { readonly type: 'eliminate'; readonly targets: readonly CellDigit[] }
+    | {
+          readonly type: 'toggleCandidate';
+          readonly cell: CellIndex;
+          readonly digit: Digit;
+          readonly auto?: boolean;
+      }
+    | {
+          readonly type: 'eliminate';
+          readonly targets: readonly CellDigit[];
+          readonly auto?: boolean;
+      }
     | { readonly type: 'fillCandidates' };
 
 /**
@@ -26,9 +36,11 @@ export function applyMove(board: Board, move: Move): Board {
         case 'clearValue':
             return clearValue(board, move.cell);
         case 'toggleCandidate':
-            return toggleCandidate(board, move.cell, move.digit);
+            return move.auto
+                ? toggleRuledOut(board, move.cell, move.digit)
+                : toggleCandidate(board, move.cell, move.digit);
         case 'eliminate':
-            return eliminate(board, move.targets);
+            return move.auto ? ruleOut(board, move.targets) : eliminate(board, move.targets);
         case 'fillCandidates':
             return withCandidates(board, computeCandidates(board.values));
     }
@@ -68,6 +80,26 @@ function eliminate(board: Board, targets: readonly CellDigit[]): Board {
         if (board.values[cell] === 0) candidates[cell] &= ~maskOf(digit);
     }
     return withCandidates(board, candidates);
+}
+
+/** A digit that a peer holds can't be toggled, since auto-fill wouldn't show it either way. */
+function toggleRuledOut(board: Board, cell: CellIndex, digit: Digit): Board {
+    const possible = computeCandidates(board.values)[cell];
+    if (!(possible & maskOf(digit))) return board;
+
+    const ruledOut = [...board.ruledOut];
+    ruledOut[cell] ^= maskOf(digit);
+    return { ...board, ruledOut };
+}
+
+function ruleOut(board: Board, targets: readonly CellDigit[]): Board {
+    const shown = autoCandidates(board);
+    const removed = targets.filter(({ cell, digit }) => shown[cell] & maskOf(digit));
+    if (removed.length === 0) return board;
+
+    const ruledOut = [...board.ruledOut];
+    for (const { cell, digit } of removed) ruledOut[cell] |= maskOf(digit);
+    return { ...board, ruledOut };
 }
 
 function withCandidates(board: Board, candidates: readonly CandidateMask[]): Board {

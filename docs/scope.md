@@ -1,6 +1,6 @@
 # Sudoku: project scope
 
-Status, 2026-12-19: the MVP is complete. PRs 1 to 8 are merged in [iwharris/sudoku](https://github.com/iwharris/sudoku) and deployed to [ianharris.io/sudoku](https://ianharris.io/sudoku/). From the "After MVP" list, dark mode has shipped, with a settings panel for later options, and so have the row/column/box and matching-digit highlights.
+Status, 2026-12-19: the MVP is complete. PRs 1 to 8 are merged in [iwharris/sudoku](https://github.com/iwharris/sudoku) and deployed to [ianharris.io/sudoku](https://ianharris.io/sudoku/). From the "After MVP" list, dark mode has shipped, with a settings panel for later options, and so have the row/column/box and matching-digit highlights, closing dialogs by tapping outside, and auto-fill notes.
 
 ## Decisions
 
@@ -43,17 +43,20 @@ interface Board {
     readonly givens: readonly (Digit | 0)[];
     readonly values: readonly (Digit | 0)[]; // includes givens
     readonly candidates: readonly CandidateMask[]; // the player's notes
+    readonly ruledOut: readonly CandidateMask[]; // removed from the auto-filled notes
 }
 
 type Move =
     | { type: 'setValue'; cell: CellIndex; digit: Digit }
     | { type: 'clearValue'; cell: CellIndex }
-    | { type: 'toggleCandidate'; cell: CellIndex; digit: Digit }
-    | { type: 'eliminate'; targets: readonly { cell: CellIndex; digit: Digit }[] }
+    | { type: 'toggleCandidate'; cell: CellIndex; digit: Digit; auto?: boolean }
+    | { type: 'eliminate'; targets: readonly { cell: CellIndex; digit: Digit }[]; auto?: boolean }
     | { type: 'fillCandidates' };
 ```
 
 Boards are immutable and `applyMove(board, move)` is pure. Rows, columns, boxes and peers are precomputed tables, and all logic iterates over houses rather than doing row/column arithmetic. Only classic 9x9 is in scope, but this avoids hardcoding it everywhere.
+
+Auto-filled notes are derived, never stored: `autoCandidates(board)` is every possible digit less `ruledOut`. That is why clearing or replacing a digit needs no extra bookkeeping. Moves with `auto` edit `ruledOut` and leave the player's notes alone, so both kinds of notes exist at once and the app chooses which to show.
 
 ### Session API
 
@@ -105,7 +108,7 @@ function solveSteps(board: Board): Iterable<Step>;
 - **Keyboard:** arrows, 1-9, N for notes, Backspace, Ctrl/Cmd+Z and Shift+Ctrl/Cmd+Z.
 - **Accessibility:** `role="grid"` with roving tabindex and labelled cells. RTL queries use the same roles.
 - **Theming:** colours are custom properties. `theme.css` holds the light values in `:root` and the same dark values twice: under `:root[data-theme='dark']`, and under `prefers-color-scheme: dark` for `:root:not([data-theme='light'])`. So System follows the OS live with no script, and a browser that reports no preference gets light. A test keeps the two dark blocks identical and checks WCAG AA contrast for the colour pairs the components use.
-- **Settings:** a gear at the top right of both screens opens a Settings modal. It holds Theme (Light, Dark, System; default System) and is where later toggles such as auto-fill and highlights go. Settings are saved as JSON under `sudoku.settings`, through the same storage interface as games. An inline script in `index.html` applies a saved Light or Dark before first paint, so the page never flashes the wrong theme.
+- **Settings:** a gear at the top right of both screens opens a Settings modal. It holds Theme (Light, Dark, System; default System) and Auto-fill notes (default off), and is where later toggles go. Settings are saved as JSON under `sudoku.settings`, through the same storage interface as games. An inline script in `index.html` applies a saved Light or Dark before first paint, so the page never flashes the wrong theme.
 - **Persistence:** `localStorage` behind an async storage interface, because React Native's AsyncStorage is async.
 - **Routing:** none in the MVP. Vite `base` is `/sudoku/` to match the Pages URL.
 
@@ -132,7 +135,7 @@ The MVP is done when you can open the Pages URL on your phone, start a puzzle, c
 
 | Feature                       | Notes                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                               |
 | ----------------------------- | ----------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| Auto-fill candidates          | Requested by Ian. A toggle that fills notes in every unsolved cell with its possible digits and keeps them up to date as the board changes. The `fillCandidates` move from PR 3 only fills once, and placing a digit only removes notes, so clearing or replacing a digit needs new core work. See open question 5                                                                                                                                                                                                                                                                  |
+| Auto-fill candidates          | Requested by Ian. Shipped as **Auto-fill notes** in Settings: shows the possible digits in every unsolved cell and keeps them up to date as the board changes. It is a setting, not a move, so it applies to every game and undo never switches it. Undo does cover digits removed by hand, including while the toggle is off, when that shows no change. A digit that a peer holds can't be noted while it is on. See open question 5                                                                                                                                              |
 | Highlight row, column and box | Requested by Ian. Selecting a cell subtly highlights the other cells in its row, column and 3x3 box. UI only, using `PEERS`. Shipped: a faint grey, `--peer`                                                                                                                                                                                                                                                                                                                                                                                                                        |
 | Highlight matching digits     | Requested by Ian. Selecting a cell with a value subtly highlights other cells with the same value. UI only. Must stay distinct from the selection, row/column/box and conflict styles. Shipped: a soft blue, `--match`, which wins over the row/column/box tint. Notes holding the digit are not marked                                                                                                                                                                                                                                                                             |
 | Finished digits on the pad    | Requested by Ian. Once all nine of a digit are on the board, givens included, its key on the digit pad is disabled or ghosted to show that digit is done. It returns if one is erased. UI only. See open question 6                                                                                                                                                                                                                                                                                                                                                                 |
@@ -178,8 +181,8 @@ Not planned: accounts, sync, leaderboards, variants, on-device generation.
 Each has a default, used unless Ian says otherwise.
 
 1. **Wrong digits that break no rule yet.** Default: only rule conflicts are highlighted live. Comparing with the solution is an explicit "Check" action, added after the MVP.
-2. **Whose notes do hints use?** Default: the player's notes if every empty cell has some and none rules out the correct digit. Otherwise candidates are computed fresh.
+2. **Whose notes do hints use?** Default: the player's notes if every empty cell has some and none rules out the correct digit. Otherwise candidates are computed fresh. With auto-fill on, pass `autoCandidates(board)` as the board's `candidates`, since `nextStep` only reads the player's own.
 3. **Publish `core` to npm?** Default: no, keep it private to the workspace.
 4. **Timer and stats?** Default: not in scope.
-5. **What happens to the player's own notes under auto-fill?** Default: a digit the player removes by hand stays removed while the toggle is on, and turning it off brings back the notes they had before.
+5. **What happens to the player's own notes under auto-fill?** Default: a digit the player removes by hand stays removed while the toggle is on, and turning it off brings back the notes they had before. Built that way. Removed digits are also remembered if the toggle is turned off and on again in the same game, and digits placed meanwhile still prune the player's own notes.
 6. **Disabled or ghosted, for a finished digit's key?** Default: ghosted but still pressable, since nine placed can include a wrong digit that breaks no rule yet, and a disabled key would hide that. The keyboard shortcut behaves the same as the key.
