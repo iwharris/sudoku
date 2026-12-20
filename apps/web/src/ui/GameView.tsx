@@ -1,7 +1,6 @@
-import type { Difficulty } from '@sudoku/core';
+import type { Difficulty, GameSession } from '@sudoku/core';
 import { useState } from 'react';
 import type { Settings } from '../game/settings';
-import type { ActiveGame } from '../game/useCurrentGame';
 import { useGame } from '../game/useGame';
 import { Board } from './Board';
 import { Dialog } from './Dialog';
@@ -15,11 +14,16 @@ import { Toolbar } from './Toolbar';
 import { useKeyboard } from './useKeyboard';
 
 interface GameViewProps {
-    game: ActiveGame;
+    /** A test board has no difficulty. */
+    game: { readonly session: GameSession; readonly difficulty?: Difficulty };
     saveFailed: boolean;
     onStart: (difficulty: Difficulty) => void;
     settings: Settings;
     onSettingsChange: (change: Partial<Settings>) => void;
+    onLoadBoard: () => void;
+    onCloseTestBoard: () => void;
+    /** Whether a dialog from outside this view is open over it. */
+    covered: boolean;
 }
 
 export function GameView({
@@ -28,6 +32,9 @@ export function GameView({
     onStart,
     settings,
     onSettingsChange,
+    onLoadBoard,
+    onCloseTestBoard,
+    covered,
 }: GameViewProps) {
     const game = useGame(session, settings.autoNotes);
     const [choosing, setChoosing] = useState(false);
@@ -36,7 +43,7 @@ export function GameView({
     const [shortcutsOpen, setShortcutsOpen] = useState(false);
     const solved = game.status === 'solved';
     useKeyboard(game, {
-        enabled: !choosing && !settingsOpen && !shortcutsOpen && !solved,
+        enabled: !covered && !choosing && !settingsOpen && !shortcutsOpen && !solved,
         onShowShortcuts: () => setShortcutsOpen(true),
     });
 
@@ -44,10 +51,16 @@ export function GameView({
         <main className={styles.layout}>
             <header className={styles.header}>
                 <h1 className={styles.title}>Sudoku</h1>
-                <span>{DIFFICULTY_NAMES[difficulty]}</span>
-                <button type="button" className={styles.new} onClick={() => setChoosing(true)}>
-                    New game
-                </button>
+                <span>{difficulty ? DIFFICULTY_NAMES[difficulty] : 'Test board'}</span>
+                {difficulty ? (
+                    <button type="button" className={styles.new} onClick={() => setChoosing(true)}>
+                        New game
+                    </button>
+                ) : (
+                    <button type="button" className={styles.new} onClick={onCloseTestBoard}>
+                        Close
+                    </button>
+                )}
                 <div className={styles.settings}>
                     <SettingsButton onClick={() => setSettingsOpen(true)} />
                 </div>
@@ -92,6 +105,7 @@ export function GameView({
                 <SettingsDialog
                     settings={settings}
                     onChange={onSettingsChange}
+                    onLoadBoard={onLoadBoard}
                     onClose={() => setSettingsOpen(false)}
                 />
             )}
@@ -102,8 +116,14 @@ export function GameView({
                     closeLabel="Look at the board"
                     onClose={() => setWinSeen(true)}
                 >
-                    <p>That’s the whole puzzle. Choose a difficulty to play another.</p>
-                    <DifficultyPicker onPick={onStart} />
+                    {difficulty ? (
+                        <>
+                            <p>That’s the whole puzzle. Choose a difficulty to play another.</p>
+                            <DifficultyPicker onPick={onStart} />
+                        </>
+                    ) : (
+                        <p>That’s the whole test board.</p>
+                    )}
                 </Dialog>
             )}
         </main>

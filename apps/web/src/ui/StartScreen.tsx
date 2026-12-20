@@ -9,9 +9,15 @@ interface StartScreenProps {
     onStart: (difficulty: Difficulty) => void;
     settings: Settings;
     onSettingsChange: (change: Partial<Settings>) => void;
+    onLoadBoard: () => void;
 }
 
-export function StartScreen({ onStart, settings, onSettingsChange }: StartScreenProps) {
+export function StartScreen({
+    onStart,
+    settings,
+    onSettingsChange,
+    onLoadBoard,
+}: StartScreenProps) {
     const [settingsOpen, setSettingsOpen] = useState(false);
     return (
         <main className={styles.screen}>
@@ -25,6 +31,7 @@ export function StartScreen({ onStart, settings, onSettingsChange }: StartScreen
                 <SettingsDialog
                     settings={settings}
                     onChange={onSettingsChange}
+                    onLoadBoard={onLoadBoard}
                     onClose={() => setSettingsOpen(false)}
                 />
             )}

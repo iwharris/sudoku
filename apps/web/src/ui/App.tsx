@@ -1,10 +1,12 @@
-import { useEffect } from 'react';
+import { useEffect, useState } from 'react';
 import { useSettings } from '../game/settings';
 import type { GameStorage } from '../game/storage';
 import { useCurrentGame } from '../game/useCurrentGame';
 import { applyTheme } from './applyTheme';
 import { GameView } from './GameView';
+import { LoadBoardDialog } from './LoadBoardDialog';
 import { StartScreen } from './StartScreen';
+import { useBoardLink } from './useBoardLink';
 
 interface AppProps {
     storage: GameStorage;
@@ -14,6 +16,8 @@ interface AppProps {
 export function App({ storage, random }: AppProps) {
     const { game, saveFailed, startGame } = useCurrentGame(storage, random);
     const { settings, changeSettings } = useSettings(storage);
+    const { link, openBoard, closeBoard } = useBoardLink();
+    const [loadingBoard, setLoadingBoard] = useState(false);
     const theme = settings?.theme;
 
     // Until settings load, the theme index.html applied before first paint stands.
@@ -22,23 +26,57 @@ export function App({ storage, random }: AppProps) {
     }, [theme]);
 
     if (game === undefined || settings === undefined) return null;
-    if (game === null)
-        return (
-            <StartScreen
-                onStart={startGame}
-                settings={settings}
-                onSettingsChange={changeSettings}
-            />
-        );
+
+    // A link that can't be read opens the dialog too, which says what is wrong with it.
+    const unreadable = link && !link.session ? link.text : null;
+    const dialogOpen = loadingBoard || unreadable !== null;
+    const shared = {
+        settings,
+        onSettingsChange: changeSettings,
+        onLoadBoard: () => setLoadingBoard(true),
+    };
+
     return (
-        // The key gives each game its own selection, notes mode and dialogs.
-        <GameView
-            key={game.puzzle}
-            game={game}
-            saveFailed={saveFailed}
-            onStart={startGame}
-            settings={settings}
-            onSettingsChange={changeSettings}
-        />
+        <>
+            {link?.session ? (
+                // The player's own game stays as it was, loaded and saved, until this closes.
+                <GameView
+                    key={`test-${link.id}`}
+                    game={{ session: link.session }}
+                    saveFailed={false}
+                    covered={dialogOpen}
+                    onStart={startGame}
+                    onCloseTestBoard={closeBoard}
+                    {...shared}
+                />
+            ) : game ? (
+                // The key gives each game its own selection, notes mode and dialogs.
+                <GameView
+                    key={game.puzzle}
+                    game={game}
+                    saveFailed={saveFailed}
+                    covered={dialogOpen}
+                    onStart={startGame}
+                    onCloseTestBoard={closeBoard}
+                    {...shared}
+                />
+            ) : (
+                <StartScreen onStart={startGame} {...shared} />
+            )}
+            {dialogOpen && (
+                <LoadBoardDialog
+                    key={unreadable}
+                    unreadable={unreadable}
+                    onLoad={(text) => {
+                        setLoadingBoard(false);
+                        openBoard(text);
+                    }}
+                    onClose={() => {
+                        setLoadingBoard(false);
+                        if (unreadable !== null) closeBoard();
+                    }}
+                />
+            )}
+        </>
     );
 }
