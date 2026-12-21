@@ -5,6 +5,7 @@ export const DIFFICULTY_NAMES: Record<Difficulty, string> = {
     easy: 'Easy',
     medium: 'Medium',
     hard: 'Hard',
+    advanced: 'Advanced',
 };
 
 export function DifficultyPicker({ onPick }: { onPick: (difficulty: Difficulty) => void }) {
