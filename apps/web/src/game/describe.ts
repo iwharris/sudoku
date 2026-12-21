@@ -21,6 +21,11 @@ export function describeHouse({ type, index }: House): string {
     return type === 'box' ? `the ${BOX_NAMES[index]} box` : `${type} ${index + 1}`;
 }
 
+/** `rows 2 and 7`, for lines of one type. */
+export function describeLines(lines: readonly House[]): string {
+    return `${lines[0].type}s ${listDigits(lines.map(({ index }) => index + 1))}`;
+}
+
 /** `1, 2 and 3`, or `1, 2 or 3`. */
 export function listDigits(digits: readonly number[], conjunction: 'and' | 'or' = 'and'): string {
     if (digits.length < 2) return digits.join('');

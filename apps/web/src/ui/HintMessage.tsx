@@ -1,5 +1,5 @@
-import { HOUSES, type CellIndex, type Digit, type House, type Step } from '@sudoku/core';
-import { describeCell, describeHouse, listDigits } from '../game/describe';
+import { HOUSES, type CellIndex, type Digit, type Step } from '@sudoku/core';
+import { describeCell, describeHouse, describeLines, listDigits } from '../game/describe';
 import type { ShownHint } from '../game/useGame';
 import styles from './HintMessage.module.css';
 
@@ -49,11 +49,6 @@ function describeStep({ technique, placements, evidence }: Step): string {
 }
 
 const COUNTS = ['', '', 'two', 'three'];
-
-/** `rows 2 and 7`, for lines of one type. */
-function describeLines(lines: readonly House[]): string {
-    return `${lines[0].type}s ${listDigits(lines.map(({ index }) => index + 1))}`;
-}
 
 /** A cell's notes in the step's evidence. */
 function digitsOf({ evidence }: Step, cell: CellIndex): Digit[] {

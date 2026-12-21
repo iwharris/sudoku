@@ -238,3 +238,52 @@ it('names a lesson whose example isn’t followed by a single', () => {
         'The example for Pointing isn’t followed by a single'
     );
 });
+
+const ADVANCED = LESSONS.filter((lesson) => lesson.level === 'advanced');
+
+it('has a lesson for each advanced technique, in the order they are tried', () => {
+    expect(ADVANCED.map((lesson) => lesson.technique)).toEqual(['xWing', 'swordfish']);
+});
+
+describe.each([
+    [
+        'xWing',
+        [
+            'Look at the 8s in rows 2 and 6. Each row has only two, and they’re in columns 1 and 8.',
+            'Each row’s 8 is in one of those columns, so between them they fill both columns’ 8s. No other cell of columns 1 and 8 can be 8. That rules out one note.',
+            'With those notes gone, row 3, column 8 has only one note left: 1.',
+        ],
+    ],
+    [
+        'swordfish',
+        [
+            'Look at the 7s in rows 3, 5 and 6. Each row has only two or three, and they’re all in columns 3, 5 and 9.',
+            'Each row’s 7 is in one of those columns, so between them they fill all three columns’ 7s. No other cell of columns 3, 5 and 9 can be 7. That rules out 4 notes.',
+            'With those notes gone, row 7, column 7 is the only place left for the 7 in the bottom-right box.',
+        ],
+    ],
+] as const)('the %s lesson', (technique, texts) => {
+    const lesson = byTechnique(technique);
+    const board = parsePosition(lesson.position);
+    const step = nextStep(board)!;
+    const { frames } = walkThrough(lesson);
+    const half = step.evidence.houses.length / 2;
+    const [bases, covers] = [step.evidence.houses.slice(0, half), step.evidence.houses.slice(half)];
+
+    it('looks at the rows, strikes in the columns, then places the digit they free', () => {
+        expect(frames.slice(1).map((frame) => frame.text)).toEqual(texts);
+        expect(frames[2]).toMatchObject({ struck: step.eliminations, gone: [] });
+        expect(frames[3]).toMatchObject({ struck: [], gone: step.eliminations });
+    });
+
+    it('marks the rows, then the columns, with the digit’s cells as sources', () => {
+        for (const cell of bases.flatMap((line) => line.cells)) {
+            expect(frames[1].marks.get(cell)).toBe(
+                step.evidence.cells.includes(cell) ? 'source' : 'house'
+            );
+        }
+        for (const cell of covers.flatMap((line) => line.cells)) {
+            expect(frames[1].marks.has(cell) || frames[2].marks.get(cell) === 'house').toBe(true);
+        }
+    });
+});

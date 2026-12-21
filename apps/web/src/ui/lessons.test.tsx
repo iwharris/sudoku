@@ -3,7 +3,7 @@ import { render, screen, within } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
 import { memoryStorage } from '../../test/memoryStorage';
 import { maskOf, parseBoard } from '@sudoku/core';
-import type { Frame } from '../game/lessons';
+import { LESSONS, walkThrough, type Frame } from '../game/lessons';
 import { App } from './App';
 import { LessonBoard } from './LessonBoard';
 
@@ -45,8 +45,9 @@ describe('the list of lessons', () => {
             'Naked singleA cell where only one digit can go.',
         ]);
         expect(
-            within(screen.getByRole('region', { name: 'Advanced' })).getByText('Coming soon.')
-        ).toBeInTheDocument();
+            within(screen.getByRole('region', { name: 'Advanced' })).getAllByRole('button')[0]
+        ).toHaveTextContent(/^X-Wing/);
+        expect(screen.queryByText('Coming soon.')).not.toBeInTheDocument();
 
         await user.click(button('Close'));
         expect(window.location.hash).toBe('');
@@ -68,7 +69,7 @@ describe('the list of lessons', () => {
     });
 
     it('opens for an address that names no lesson', async () => {
-        openAt('#learn/x-wing');
+        openAt('#learn/no-such-lesson');
 
         expect(await screen.findByRole('heading', { name: 'Lessons' })).toBeInTheDocument();
     });
@@ -138,10 +139,11 @@ describe('a lesson', () => {
 
     it('ends the last lesson with Done, back to the list', async () => {
         const user = userEvent.setup();
-        openAt('#learn/hidden-triple');
-        await screen.findByRole('heading', { name: 'Hidden triple' });
+        const last = LESSONS[LESSONS.length - 1];
+        openAt(`#learn/${last.slug}`);
+        await screen.findByRole('heading', { name: last.title });
 
-        await user.keyboard('{ArrowRight>3/}');
+        await user.keyboard(`{ArrowRight>${walkThrough(last).frames.length - 1}/}`);
         await user.click(button('Done'));
 
         expect(window.location.hash).toBe('#learn');

@@ -15,7 +15,7 @@ import {
     type Step,
     type TechniqueId,
 } from '@sudoku/core';
-import { describeCell, describeHouse, listDigits } from './describe';
+import { describeCell, describeHouse, describeLines, listDigits } from './describe';
 
 export type LessonLevel = 'easy' | 'moderate' | 'advanced';
 
@@ -122,6 +122,26 @@ export const LESSONS: readonly Lesson[] = [
         position:
             '.1+3.+7.96...46+18.....5.2........5.1..1+58...4.7..9.8+1.......4.3..+5.+21+376...31....5.:419,519,931,932,434,436,338,738,838,339,839,646',
     },
+    {
+        slug: 'x-wing',
+        technique: 'xWing',
+        level: 'advanced',
+        title: 'X-Wing',
+        summary: 'Two rows whose notes for a digit share the same two columns.',
+        intro: 'When a digit fits in only two cells of each of two rows, and those cells line up in the same two columns, the two rows’ copies of the digit must fill those columns. No other cell of either column can hold it. Rows and columns can swap places.',
+        position:
+            '.3+9+8142...1.+2+59..3+2.4+36+79..4.+29+71+53...+3+6+4+8+1+9+2.9+15+23..7+3+28+49+57..9..1+3+2+85+4+1+4578+6+32+9:',
+    },
+    {
+        slug: 'swordfish',
+        technique: 'swordfish',
+        level: 'advanced',
+        title: 'Swordfish',
+        summary: 'An X-Wing across three rows and three columns.',
+        intro: 'An X-Wing works with three rows too. When a digit’s notes in three rows all lie in the same three columns, those rows’ copies of the digit fill the three columns, even if no row has all three. No other cell of those columns can hold it.',
+        position:
+            '9+2.46.3.+8..+4..2+9.5.3...9+624+4.2.+9..8..5.6.4+29..9..+2+84+5.58+92+4+3.6.7+1+39+8+6+5+4+2+2+46+751+8+39:',
+    },
 ];
 
 /**
@@ -191,6 +211,7 @@ function framesFor(board: Board, step: Step, title: string): Frame[] {
             return subset(board, step, title);
         case 'xWing':
         case 'swordfish':
+            return fish(board, step, title);
         case 'xyWing':
         case 'simpleColouring':
             throw new Error(`There’s no lesson for ${title} yet`);
@@ -388,6 +409,32 @@ function subset(board: Board, step: Step, title: string): Frame[] {
         naked
             ? `Those ${size} digits have to fill these cells, so no other cell of ${name} can be ${listDigits(digits, 'or')}. That rules out ${notes(step.eliminations.length)}.`
             : `So these cells have to hold the ${listDigits(digits)}, and their notes for ${listDigits(distinct(step.eliminations))} can go. That rules out ${notes(step.eliminations.length)}.`,
+        marks,
+        { struck: step.eliminations }
+    );
+    return [look, strike, placeFreed(board, step, title, marks)];
+}
+
+/** X-Wing and Swordfish: a digit whose notes in some rows lie in as many columns, or the other way round. */
+function fish(board: Board, step: Step, title: string): Frame[] {
+    const half = step.evidence.houses.length / 2;
+    const [bases, covers] = [step.evidence.houses.slice(0, half), step.evidence.houses.slice(half)];
+    const [{ digit }] = step.evidence.candidates;
+    const swordfish = bases.length === 3;
+    const marks = new Map<CellIndex, Mark>(
+        bases.flatMap((line) => line.cells).map((cell) => [cell, 'house'])
+    );
+    for (const cell of step.evidence.cells) marks.set(cell, 'source');
+    const look = frame(
+        `Look at the ${digit}s in ${describeLines(bases)}. Each ${bases[0].type} has only ${swordfish ? 'two or three' : 'two'}, and they’re ${swordfish ? 'all ' : ''}in ${describeLines(covers)}.`,
+        marks
+    );
+
+    for (const cell of covers.flatMap((line) => line.cells)) {
+        if (!marks.has(cell)) marks.set(cell, 'house');
+    }
+    const strike = frame(
+        `Each ${bases[0].type}’s ${digit} is in one of those ${covers[0].type}s, so between them they fill ${swordfish ? 'all three' : 'both'} ${covers[0].type}s’ ${digit}s. No other cell of ${describeLines(covers)} can be ${digit}. That rules out ${notes(step.eliminations.length)}.`,
         marks,
         { struck: step.eliminations }
     );
