@@ -9,6 +9,7 @@ import { claiming, pointing } from './lockedCandidates';
 import { hiddenPair, hiddenTriple, nakedPair, nakedTriple } from './subsets';
 import { nakedSingle } from './nakedSingle';
 import { swordfish, xWing } from './fish';
+import { xyWing } from './xyWing';
 import { TECHNIQUE_LEVELS } from './levels';
 
 /** An empty board with every candidate, except in the cells listed. */
@@ -311,5 +312,35 @@ describe('swordfish', () => {
         expect(
             swordfish(withCandidates(onlyIn(4, [ROWS[1], ROWS[6]], [11, 16, 56, 61])))
         ).toBeNull();
+    });
+});
+
+describe('xyWing', () => {
+    // Pivot r1c1 holds 1 and 2. Pincers r1c4 (1, 3) and r3c1 (2, 3) each see it.
+    const board = withCandidates({ 0: maskOf(1, 2), 3: maskOf(1, 3), 18: maskOf(2, 3) });
+
+    it('rules the third digit out of the cells that see both pincers', () => {
+        expect(xyWing(board)).toEqual({
+            technique: 'xyWing',
+            placements: [],
+            eliminations: notes(3, [1, 2, 21, 22, 23]),
+            evidence: {
+                cells: [0, 3, 18],
+                houses: [],
+                candidates: [
+                    { cell: 0, digit: 1 },
+                    { cell: 0, digit: 2 },
+                    { cell: 3, digit: 1 },
+                    { cell: 3, digit: 3 },
+                    { cell: 18, digit: 2 },
+                    { cell: 18, digit: 3 },
+                ],
+            },
+        });
+    });
+
+    it('finds nothing when the pincers share no third digit', () => {
+        const apart = withCandidates({ 0: maskOf(1, 2), 3: maskOf(1, 3), 18: maskOf(2, 4) });
+        expect(xyWing(apart)).toBeNull();
     });
 });
