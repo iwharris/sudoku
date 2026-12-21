@@ -585,10 +585,11 @@ function placeFreed(
         }
     }
     answer.set(cell, 'answer');
+    const gone = step.eliminations.length === 1 ? 'With that note gone' : 'With those notes gone';
     const text =
         single.technique === 'hiddenSingle'
-            ? `With those notes gone, ${describeCell(cell)} is the only place left for the ${digit} in ${describeHouse(single.evidence.houses[0])}.`
-            : `With those notes gone, ${describeCell(cell)} has only one note left: ${digit}.`;
+            ? `${gone}, ${describeCell(cell)} is the only place left for the ${digit} in ${describeHouse(single.evidence.houses[0])}.`
+            : `${gone}, ${describeCell(cell)} has only one note left: ${digit}.`;
     return frame(text, answer, { placed: [placement], gone: step.eliminations });
 }
 

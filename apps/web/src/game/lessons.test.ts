@@ -257,7 +257,7 @@ describe.each([
         [
             'Look at the 8s in rows 2 and 6. Each row has only two, and they’re in columns 1 and 8.',
             'Each row’s 8 is in one of those columns, so between them they fill both columns’ 8s. No other cell of columns 1 and 8 can be 8. That rules out one note.',
-            'With those notes gone, row 3, column 8 has only one note left: 1.',
+            'With that note gone, row 3, column 8 has only one note left: 1.',
         ],
     ],
     [
@@ -305,7 +305,7 @@ describe('the XY-Wing lesson', () => {
             'Row 7, column 8 can only be 2 or 5.',
             'If it’s 2, row 7, column 5 must be 6. If it’s 5, row 9, column 7 must be 6.',
             'Either way one of them is 6, so no cell that sees both can be 6. That rules out one note.',
-            'With those notes gone, row 7, column 5 is the only place left for the 6 in row 7.',
+            'With that note gone, row 7, column 5 is the only place left for the 6 in row 7.',
         ]);
         expect(frames[3]).toMatchObject({ struck: step.eliminations, gone: [] });
         expect(frames[4]).toMatchObject({ struck: [], gone: step.eliminations });
@@ -335,7 +335,7 @@ describe.each([
             LINKS_TEXT(3),
             COLOURS_TEXT(3),
             'A cell that sees both a blue and an amber cell can’t be 3, whichever colour is right. That rules out one note.',
-            'With those notes gone, row 7, column 4 has only one note left: 5.',
+            'With that note gone, row 7, column 4 has only one note left: 5.',
         ],
     ],
     [

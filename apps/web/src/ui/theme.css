@@ -16,7 +16,7 @@
     --error: #b5122b;
     --error-paper: #ffe1e4;
     /* The two sets of a simple colouring lesson: a cyan blue unlike --match, and amber. */
-    --colour-a: #bfe6fb;
+    --colour-a: #9ee6ea;
     --colour-b: #ffd9a3;
     --key: #ffffff;
     --key-pressed: #d3dde5;
@@ -42,7 +42,7 @@
     --hint: #1d4a31;
     --error: #ff8f9b;
     --error-paper: #431d24;
-    --colour-a: #0f3a4a;
+    --colour-a: #002a7a;
     --colour-b: #4a2f0c;
     --key: #1a222a;
     --key-pressed: #2d3843;
@@ -66,7 +66,7 @@
         --hint: #1d4a31;
         --error: #ff8f9b;
         --error-paper: #431d24;
-        --colour-a: #0f3a4a;
+        --colour-a: #002a7a;
         --colour-b: #4a2f0c;
         --key: #1a222a;
         --key-pressed: #2d3843;

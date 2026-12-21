@@ -35,6 +35,34 @@ function contrast(a: string, b: string): number {
     return (lighter + 0.05) / (darker + 0.05);
 }
 
+/** CIE76 colour difference of two #rrggbb colours, via CIE Lab with a D65 white. */
+function deltaE(a: string, b: string): number {
+    const lab = (hex: string) => {
+        const [r, g, bl] = [1, 3, 5]
+            .map((at) => parseInt(hex.slice(at, at + 2), 16) / 255)
+            .map((c) => (c <= 0.04045 ? c / 12.92 : ((c + 0.055) / 1.055) ** 2.4));
+        const xyz = [
+            (0.4124 * r + 0.3576 * g + 0.1805 * bl) / 0.95047,
+            0.2126 * r + 0.7152 * g + 0.0722 * bl,
+            (0.0193 * r + 0.1192 * g + 0.9505 * bl) / 1.08883,
+        ].map((t) => (t > 0.008856 ? Math.cbrt(t) : 7.787 * t + 16 / 116));
+        return [116 * xyz[1] - 16, 500 * (xyz[0] - xyz[1]), 200 * (xyz[1] - xyz[2])];
+    };
+    const [p, q] = [lab(a), lab(b)];
+    return Math.hypot(p[0] - q[0], p[1] - q[1], p[2] - q[2]);
+}
+
+/** Backgrounds a lesson shows side by side, which a player must tell apart at a glance. */
+const DISTINCT = [
+    ['colour-a', 'colour-b'],
+    ['colour-a', 'match'], // a chain's cells before and after they're coloured
+    ['colour-b', 'match'],
+    ['colour-a', 'peer'], // the house where a colour clashes
+    ['colour-b', 'peer'],
+    ['colour-a', 'paper'],
+    ['colour-b', 'paper'],
+];
+
 const light = rule(':root');
 const forced = rule(":root[data-theme='dark']");
 const system = rule(":root:not([data-theme='light'])");
@@ -108,6 +136,15 @@ describe.each([
             contrast(theme[`--${text}`] ?? '', theme[`--${background}`] ?? ''),
         ]).filter(([, , ratio]) => !((ratio as number) >= 4.5));
         expect(failing).toEqual([]);
+    });
+
+    it('keeps a colouring lesson’s tints apart from each other and the other marks', () => {
+        const close = DISTINCT.map(([one, other]) => [
+            one,
+            other,
+            Math.round(deltaE(theme[`--${one}`] ?? '', theme[`--${other}`] ?? '')),
+        ]).filter(([, , difference]) => !((difference as number) >= 20));
+        expect(close).toEqual([]);
     });
 });
 
