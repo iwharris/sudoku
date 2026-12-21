@@ -80,11 +80,6 @@
     color: var(--pencil);
 }
 
-.soon {
-    margin: 0;
-    color: var(--pencil);
-}
-
 /* As in a game: phones in portrait put the text under the board, wide screens beside it. */
 .layout {
     --gutter: 0.5rem;

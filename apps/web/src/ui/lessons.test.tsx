@@ -191,6 +191,12 @@ describe('a moderate lesson', () => {
         expect(note(lessonCell(3, 4), 1)).toHaveAttribute('data-note', 'struck');
     });
 
+    it('lists five lessons under Advanced', async () => {
+        openAt('#learn');
+        const advanced = await screen.findByRole('region', { name: 'Advanced' });
+        expect(within(advanced).getAllByRole('button')).toHaveLength(5);
+    });
+
     it('is listed under Moderate', async () => {
         openAt('#learn');
         const moderate = await screen.findByRole('region', { name: 'Moderate' });
