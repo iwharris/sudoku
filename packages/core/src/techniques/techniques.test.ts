@@ -3,11 +3,12 @@ import type { Board } from '../board';
 import { ALL_CANDIDATES, maskOf } from '../candidates';
 import type { Digit } from '../digits';
 import { parseBoard } from '../format';
-import { BOXES, COLUMNS, HOUSES_OF, ROWS } from '../houses';
+import { BOXES, COLUMNS, HOUSES_OF, ROWS, type House } from '../houses';
 import { hiddenSingle } from './hiddenSingle';
 import { claiming, pointing } from './lockedCandidates';
 import { hiddenPair, hiddenTriple, nakedPair, nakedTriple } from './subsets';
 import { nakedSingle } from './nakedSingle';
+import { swordfish, xWing } from './fish';
 import { TECHNIQUE_LEVELS } from './levels';
 
 /** An empty board with every candidate, except in the cells listed. */
@@ -235,4 +236,80 @@ it('puts the four new techniques at the advanced level', () => {
     for (const id of ['xWing', 'swordfish', 'xyWing', 'simpleColouring'] as const) {
         expect(TECHNIQUE_LEVELS[id]).toBe('advanced');
     }
+});
+
+/** Leaves `digit` only in `keep` within the given houses. */
+const onlyIn = (digit: Digit, houses: readonly House[], keep: readonly number[]) =>
+    fill(
+        houses.flatMap((house) => house.cells).filter((cell) => !keep.includes(cell)),
+        without(digit)
+    );
+const notes = (digit: Digit, cells: readonly number[]) => cells.map((cell) => ({ cell, digit }));
+
+describe('xWing', () => {
+    // The 4s in rows 2 and 7 lie only in columns 3 and 8.
+    const corners = [11, 16, 56, 61];
+    const board = withCandidates(onlyIn(4, [ROWS[1], ROWS[6]], corners));
+
+    it('rules the digit out of the two columns outside the two rows', () => {
+        expect(xWing(board)).toEqual({
+            technique: 'xWing',
+            placements: [],
+            eliminations: notes(4, [2, 20, 29, 38, 47, 65, 74, 7, 25, 34, 43, 52, 70, 79]),
+            evidence: {
+                cells: corners,
+                houses: [ROWS[1], ROWS[6], COLUMNS[2], COLUMNS[7]],
+                candidates: notes(4, corners),
+            },
+        });
+    });
+
+    it('finds the same pattern with columns as the base', () => {
+        const transposed = [19, 24, 64, 69];
+        const step = xWing(withCandidates(onlyIn(4, [COLUMNS[1], COLUMNS[6]], transposed)));
+        expect(step?.eliminations).toEqual(
+            notes(4, [18, 20, 21, 22, 23, 25, 26, 63, 65, 66, 67, 68, 70, 71])
+        );
+        expect(step?.evidence.houses).toEqual([COLUMNS[1], COLUMNS[6], ROWS[2], ROWS[7]]);
+    });
+
+    it('finds nothing when one row has a third note for the digit', () => {
+        const third = withCandidates(onlyIn(4, [ROWS[1], ROWS[6]], [...corners, 13]));
+        expect(xWing(third)).toBeNull();
+    });
+
+    it('finds nothing when the columns hold the digit nowhere else', () => {
+        const clean = withCandidates(
+            onlyIn(4, [ROWS[1], ROWS[6], COLUMNS[2], COLUMNS[7]], corners)
+        );
+        expect(xWing(clean)).toBeNull();
+    });
+});
+
+describe('swordfish', () => {
+    // The 4s in rows 1, 5 and 9 lie only in columns 2, 6 and 8.
+    const fins = [1, 5, 41, 43, 73, 79];
+    const board = withCandidates(onlyIn(4, [ROWS[0], ROWS[4], ROWS[8]], fins));
+
+    it('rules the digit out of three columns outside three rows', () => {
+        expect(swordfish(board)).toEqual({
+            technique: 'swordfish',
+            placements: [],
+            eliminations: notes(
+                4,
+                [10, 19, 28, 46, 55, 64, 14, 23, 32, 50, 59, 68, 16, 25, 34, 52, 61, 70]
+            ),
+            evidence: {
+                cells: fins,
+                houses: [ROWS[0], ROWS[4], ROWS[8], COLUMNS[1], COLUMNS[5], COLUMNS[7]],
+                candidates: notes(4, fins),
+            },
+        });
+    });
+
+    it('leaves an X-Wing to xWing', () => {
+        expect(
+            swordfish(withCandidates(onlyIn(4, [ROWS[1], ROWS[6]], [11, 16, 56, 61])))
+        ).toBeNull();
+    });
 });

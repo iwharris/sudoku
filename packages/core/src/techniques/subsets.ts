@@ -82,7 +82,7 @@ function subsetStep(
 }
 
 /** Every way to choose `size` items, keeping their order. */
-function combinations<T>(items: readonly T[], size: number): T[][] {
+export function combinations<T>(items: readonly T[], size: number): T[][] {
     if (size === 0) return [[]];
     return items.flatMap((item, i) =>
         combinations(items.slice(i + 1), size - 1).map((rest) => [item, ...rest])
