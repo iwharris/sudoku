@@ -75,3 +75,14 @@ describe('getHint', () => {
         expect(getHint(parseBoard(text))).toBeNull();
     });
 });
+
+it('names an advanced removal that freed the cell', () => {
+    const board = applyMove(
+        parseBoard(
+            '.3.9.187.8.2.3....9.78......9..5.3847.8...9513..198267.8.6721......8.7.6673419528'
+        ),
+        { type: 'fillCandidates' }
+    );
+    const hint = getHint(board);
+    expect(hint?.type === 'step' && hint.via?.technique).toBe('simpleColouring');
+});

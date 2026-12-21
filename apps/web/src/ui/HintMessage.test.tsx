@@ -123,3 +123,26 @@ it('refuses a removal that places a digit', () => {
     ).toThrow('A hiddenSingle places a digit, so it never frees a cell');
     quiet.mockRestore();
 });
+
+it.each<[TechniqueId, string]>([
+    ['xWing', 'X-Wing'],
+    ['swordfish', 'Swordfish'],
+    ['xyWing', 'XY-Wing'],
+    ['simpleColouring', 'Simple colouring'],
+])('names a %s that freed the cell, without crashing', (technique, name) => {
+    const via: Step = {
+        technique,
+        placements: [],
+        eliminations: [{ cell: 2, digit: 5 }],
+        evidence: { cells: [], houses: [], candidates: [] },
+    };
+    render(
+        <HintMessage
+            hint={{ hint: { type: 'step', step: single, via }, cell: 2, explained: true }}
+        />
+    );
+
+    expect(screen.getByRole('status', { name: 'Hint' })).toHaveTextContent(
+        `${name} rules out notes elsewhere on the board. That leaves 4 for this cell.`
+    );
+});

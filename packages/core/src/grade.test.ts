@@ -2,7 +2,7 @@ import { expect, it } from '@jest/globals';
 import { parseValues } from './format';
 import { gradePuzzle } from './grade';
 import { PUZZLES } from './puzzles';
-import { NEEDS_FALLBACK, PUZZLE, SOLUTION } from './testing/fixtures';
+import { NEEDS_ADVANCED, NEEDS_FALLBACK, PUZZLE, SOLUTION } from './testing/fixtures';
 
 function addClues(puzzle: string, total: number) {
     const cells = [...puzzle];
@@ -23,4 +23,5 @@ it('grades a puzzle that needs a moderate technique as hard', () => {
 
 it('gives no grade to a puzzle that needs more than the moderate techniques', () => {
     expect(gradePuzzle(parseValues(NEEDS_FALLBACK))).toBeNull();
+    expect(gradePuzzle(parseValues(NEEDS_ADVANCED))).toBeNull();
 });

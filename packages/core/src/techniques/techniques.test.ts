@@ -340,6 +340,12 @@ describe('xyWing', () => {
         });
     });
 
+    it('finds nothing when a pincer doesn’t see the pivot', () => {
+        // r5c5 holds 2 and 3 but shares no house with r1c1.
+        const blind = withCandidates({ 0: maskOf(1, 2), 3: maskOf(1, 3), 40: maskOf(2, 3) });
+        expect(xyWing(blind)).toBeNull();
+    });
+
     it('finds nothing when the pincers share no third digit', () => {
         const apart = withCandidates({ 0: maskOf(1, 2), 3: maskOf(1, 3), 18: maskOf(2, 4) });
         expect(xyWing(apart)).toBeNull();
@@ -379,6 +385,32 @@ describe('simpleColouring', () => {
             [4, 21, 27],
         ]);
         expect(step?.evidence.houses).toEqual([ROWS[0], ROWS[3], COLUMNS[0], COLUMNS[3]]);
+    });
+
+    it('keeps a second chain of the same digit apart', () => {
+        // The trap above, plus a chain in row 9 and the bottom-left box that touches none of it.
+        const chain = [0, 4, 36, 40];
+        const board = withCandidates({
+            ...onlyIn(5, [ROWS[0], COLUMNS[0], COLUMNS[4]], chain),
+            ...onlyIn(5, [ROWS[8], BOXES[6]], [56, 74, 78]),
+        });
+        const step = simpleColouring(board);
+        expect(step?.evidence.cells).toEqual(chain);
+        expect(step?.eliminations).toEqual(notes(5, [37, 38, 39, 41, 42, 43, 44]));
+    });
+
+    it('lists both houses of a pair that shares a row and a box', () => {
+        // r1c1 and r1c2 are the only 5s in row 1 and in the top-left box.
+        const board = withCandidates(
+            onlyIn(5, [ROWS[0], BOXES[0], COLUMNS[0], COLUMNS[1]], [0, 1, 36, 37])
+        );
+        const step = simpleColouring(board);
+        expect(step?.evidence.houses).toEqual([ROWS[0], COLUMNS[0], COLUMNS[1], BOXES[0]]);
+        expect(step?.evidence.colours).toEqual([
+            [0, 37],
+            [1, 36],
+        ]);
+        expect(step?.eliminations).toEqual(notes(5, [29, 38, 39, 40, 41, 42, 43, 44, 47]));
     });
 
     it('finds nothing without a chain of three cells', () => {
