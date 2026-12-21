@@ -5,23 +5,33 @@ import { CELLS } from './houses';
 import { applyMove } from './moves';
 import { isSolved } from './rules';
 import { solve } from './solver';
+import { simpleColouring } from './techniques/colouring';
+import { swordfish, xWing } from './techniques/fish';
 import { hiddenSingle } from './techniques/hiddenSingle';
 import { claiming, pointing } from './techniques/lockedCandidates';
 import { nakedSingle } from './techniques/nakedSingle';
-import type { Step, Technique } from './techniques/step';
+import type { Step, Technique, TechniqueId } from './techniques/step';
 import { hiddenPair, hiddenTriple, nakedPair, nakedTriple } from './techniques/subsets';
+import { xyWing } from './techniques/xyWing';
 
 /** Easiest first. The first technique that applies wins. */
-const TECHNIQUES: readonly Technique[] = [
-    hiddenSingle,
-    nakedSingle,
-    pointing,
-    claiming,
-    nakedPair,
-    hiddenPair,
-    nakedTriple,
-    hiddenTriple,
+const TECHNIQUES: readonly (readonly [TechniqueId, Technique])[] = [
+    ['hiddenSingle', hiddenSingle],
+    ['nakedSingle', nakedSingle],
+    ['pointing', pointing],
+    ['claiming', claiming],
+    ['nakedPair', nakedPair],
+    ['hiddenPair', hiddenPair],
+    ['nakedTriple', nakedTriple],
+    ['hiddenTriple', hiddenTriple],
+    ['xWing', xWing],
+    ['swordfish', swordfish],
+    ['xyWing', xyWing],
+    ['simpleColouring', simpleColouring],
 ];
+
+/** The order techniques are tried in. */
+export const TECHNIQUE_ORDER: readonly TechniqueId[] = TECHNIQUES.map(([id]) => id);
 
 /**
  * The easiest deduction available, or null if no known technique applies or the board can't
@@ -57,7 +67,7 @@ export function applyStep(board: Board, { placements, eliminations }: Step): Boa
 }
 
 function findStep(board: Board): Step | null {
-    for (const technique of TECHNIQUES) {
+    for (const [, technique] of TECHNIQUES) {
         const step = technique(board);
         if (step) return step;
     }
