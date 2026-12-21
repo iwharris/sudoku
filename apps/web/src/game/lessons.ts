@@ -177,6 +177,11 @@ function framesFor(board: Board, step: Step, title: string): Frame[] {
         case 'hiddenPair':
         case 'hiddenTriple':
             return subset(board, step, title);
+        case 'xWing':
+        case 'swordfish':
+        case 'xyWing':
+        case 'simpleColouring':
+            throw new Error(`There’s no lesson for ${title} yet`);
         case 'fallback':
             throw new Error(`The example for ${title} needs a digit from the solution`);
     }

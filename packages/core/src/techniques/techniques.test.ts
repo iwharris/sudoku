@@ -8,6 +8,7 @@ import { hiddenSingle } from './hiddenSingle';
 import { claiming, pointing } from './lockedCandidates';
 import { hiddenPair, hiddenTriple, nakedPair, nakedTriple } from './subsets';
 import { nakedSingle } from './nakedSingle';
+import { TECHNIQUE_LEVELS } from './levels';
 
 /** An empty board with every candidate, except in the cells listed. */
 function withCandidates(overrides: Record<number, number>): Board {
@@ -229,3 +230,9 @@ it.each([nakedPair, nakedTriple, hiddenPair, hiddenTriple])(
     'finds nothing on a board with every candidate',
     (technique) => expect(technique(withCandidates({}))).toBeNull()
 );
+
+it('puts the four new techniques at the advanced level', () => {
+    for (const id of ['xWing', 'swordfish', 'xyWing', 'simpleColouring'] as const) {
+        expect(TECHNIQUE_LEVELS[id]).toBe('advanced');
+    }
+});

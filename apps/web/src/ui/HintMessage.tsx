@@ -38,6 +38,10 @@ function describeStep({ technique, placements, evidence }: Step): string {
         case 'nakedTriple':
         case 'hiddenPair':
         case 'hiddenTriple':
+        case 'xWing':
+        case 'swordfish':
+        case 'xyWing':
+        case 'simpleColouring':
             throw new Error(`A hint is always a placement, never a ${technique}`);
         case 'fallback':
             return `It’s ${digit}, from the solution. Hints can’t explain this one yet.`;
