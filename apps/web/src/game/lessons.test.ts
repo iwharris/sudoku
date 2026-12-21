@@ -8,7 +8,7 @@ import {
     TECHNIQUE_LEVELS,
     type Digit,
 } from '@sudoku/core';
-import { LESSONS, walkThrough, type Lesson } from './lessons';
+import { chainLinks, LESSONS, walkThrough, type Lesson } from './lessons';
 
 const byTechnique = (technique: Lesson['technique']) =>
     LESSONS.find((lesson) => lesson.technique === technique)!;
@@ -242,7 +242,13 @@ it('names a lesson whose example isn’t followed by a single', () => {
 const ADVANCED = LESSONS.filter((lesson) => lesson.level === 'advanced');
 
 it('has a lesson for each advanced technique, in the order they are tried', () => {
-    expect(ADVANCED.map((lesson) => lesson.technique)).toEqual(['xWing', 'swordfish', 'xyWing']);
+    expect(ADVANCED.map((lesson) => lesson.technique)).toEqual([
+        'xWing',
+        'swordfish',
+        'xyWing',
+        'simpleColouring',
+        'simpleColouring',
+    ]);
 });
 
 describe.each([
@@ -314,4 +320,83 @@ describe('the XY-Wing lesson', () => {
         for (const cell of both) expect(frames[3].marks.get(cell)).toBe('house');
         expect(frames[3].marks.get(pivot)).toBe('focus');
     });
+});
+
+const LINKS_TEXT = (digit: number) =>
+    `Look at the ${digit}s that have only two places in a row, column or box. In each such pair, one cell is ${digit} and the other isn’t. Here the pairs join up into a chain.`;
+const COLOURS_TEXT = (digit: number) =>
+    `Colour the chain, alternating along it. Either every blue cell is ${digit} or every amber one is.`;
+
+describe.each([
+    [
+        'colouring-trap',
+        'trap',
+        [
+            LINKS_TEXT(3),
+            COLOURS_TEXT(3),
+            'A cell that sees both a blue and an amber cell can’t be 3, whichever colour is right. That rules out one note.',
+            'With those notes gone, row 7, column 4 has only one note left: 5.',
+        ],
+    ],
+    [
+        'colouring-wrap',
+        'wrap',
+        [
+            LINKS_TEXT(7),
+            COLOURS_TEXT(7),
+            'Two blue cells share row 3, so blue can’t be the colour that holds the 7s. None of the blue cells can be 7. That rules out 3 notes.',
+            'With those notes gone, row 5, column 8 is the only place left for the 7 in the middle-right box.',
+        ],
+    ],
+] as const)('the %s lesson', (slug, rule, texts) => {
+    const lesson = LESSONS.find((other) => other.slug === slug)!;
+    const step = nextStep(parsePosition(lesson.position))!;
+    const [blue, amber] = step.evidence.colours!;
+    const { frames } = walkThrough(lesson);
+
+    it('uses its rule', () => {
+        expect(lesson.rule).toBe(rule);
+        const wrap = step.eliminations.every(({ cell }) => step.evidence.cells.includes(cell));
+        expect(wrap ? 'wrap' : 'trap').toBe(rule);
+    });
+
+    it('shows the links, colours them, strikes, then places', () => {
+        expect(frames.slice(1).map((frame) => frame.text)).toEqual(texts);
+        expect(frames[3]).toMatchObject({ struck: step.eliminations, gone: [] });
+        expect(frames[4]).toMatchObject({ struck: [], gone: step.eliminations });
+    });
+
+    it('marks the chain, then its colours, with the links drawn', () => {
+        for (const cell of step.evidence.cells) expect(frames[1].marks.get(cell)).toBe('source');
+        for (const cell of blue) expect(frames[2].marks.get(cell)).toBe('colourA');
+        for (const cell of amber) expect(frames[2].marks.get(cell)).toBe('colourB');
+        for (const frame of frames.slice(1, 4)) expect(frame.links).toEqual(chainLinks(step));
+    });
+
+    it('links each pair once, blue to amber', () => {
+        const links = chainLinks(step);
+        expect(links.length).toBeGreaterThan(0);
+        const pairs = links.map(({ from, to }) => [from, to].sort((a, b) => a - b).join('-'));
+        expect(new Set(pairs).size).toBe(links.length);
+        for (const { from, to } of links) {
+            expect(blue.includes(from) !== blue.includes(to)).toBe(true);
+            expect(amber.includes(from) !== amber.includes(to)).toBe(true);
+        }
+    });
+});
+
+it('marks the house where two blue cells meet in the wrap lesson', () => {
+    const lesson = LESSONS.find((other) => other.slug === 'colouring-wrap')!;
+    const strike = walkThrough(lesson).frames[3];
+    // Row 3: the blue cells 22 and 25 keep their colour, the rest of the row is marked.
+    expect(strike.marks.get(22)).toBe('colourA');
+    expect(strike.marks.get(25)).toBe('colourA');
+    for (const cell of [18, 19, 20, 21, 23, 24, 26]) expect(strike.marks.get(cell)).toBe('house');
+});
+
+it('refuses a colouring lesson whose example uses the other rule', () => {
+    const trap = LESSONS.find((lesson) => lesson.slug === 'colouring-trap')!;
+    expect(() => walkThrough({ ...trap, rule: 'wrap' })).toThrow(
+        'The example for Colour trap doesn’t use its rule'
+    );
 });

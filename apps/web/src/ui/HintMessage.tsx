@@ -1,4 +1,5 @@
-import { HOUSES, type CellIndex, type Digit, type Step } from '@sudoku/core';
+import type { CellIndex, Digit, Step } from '@sudoku/core';
+import { colourClash } from '../game/colouring';
 import { describeCell, describeHouse, describeLines, listDigits } from '../game/describe';
 import type { ShownHint } from '../game/useGame';
 import styles from './HintMessage.module.css';
@@ -59,15 +60,12 @@ function digitsOf({ evidence }: Step, cell: CellIndex): Digit[] {
  * A colour is ruled out when two of its cells share a house, which the hint names. Otherwise the
  * removed notes are outside the chain, in cells that see both colours.
  */
-function describeColouring({ eliminations, evidence }: Step): string {
-    const { digit } = eliminations[0];
+function describeColouring(step: Step): string {
+    const { digit } = step.eliminations[0];
     const chain = `Simple colouring: following the ${digit}s that have only two places in a house, the cells split into two sets, and one of them holds every ${digit}.`;
-    const ruledOut = evidence.colours?.find((colour) => colour.includes(eliminations[0].cell));
-    const clash =
-        ruledOut &&
-        HOUSES.find((house) => ruledOut.filter((cell) => house.cells.includes(cell)).length > 1);
+    const clash = colourClash(step);
     return clash
-        ? `${chain} One set would put two ${digit}s in ${describeHouse(clash)}, so none of its cells can be ${digit}.`
+        ? `${chain} One set would put two ${digit}s in ${describeHouse(clash.house)}, so none of its cells can be ${digit}.`
         : `${chain} So no cell that sees both sets can be ${digit}.`;
 }
 

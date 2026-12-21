@@ -15,6 +15,7 @@ import {
     type Step,
     type TechniqueId,
 } from '@sudoku/core';
+import { colourClash } from './colouring';
 import { describeCell, describeHouse, describeLines, listDigits } from './describe';
 
 export type LessonLevel = 'easy' | 'moderate' | 'advanced';
@@ -152,6 +153,29 @@ export const LESSONS: readonly Lesson[] = [
         position:
             '96.37...1.3....+7+9..+87+9..36.+65+879.+1.+3+24+36+81.7.+7+1+9.53.8.+391..+74...+7.....3.8+2..39.17:',
     },
+    {
+        slug: 'colouring-trap',
+        technique: 'simpleColouring',
+        rule: 'trap',
+        level: 'advanced',
+        title: 'Colour trap',
+        summary: 'Simple colouring: a cell that sees both colours of a chain can’t hold its digit.',
+        intro: 'Where a digit has only two places in a row, column or box, one holds it and the other doesn’t. Chain such pairs and colour them alternately: one colour holds the digit everywhere, the other nowhere. So a cell that sees both colours can’t hold it.',
+        position:
+            '+4..+9+1635.1.9..7.6+4.6+5.4+29...5.+2.14.+6..46835....64...3...1.6+4.9.+69.7.+81+45.481..+6..:',
+    },
+    {
+        slug: 'colouring-wrap',
+        technique: 'simpleColouring',
+        rule: 'wrap',
+        level: 'advanced',
+        title: 'Colour wrap',
+        summary:
+            'Simple colouring: a colour that would put a digit twice in one house is the wrong one.',
+        intro: 'Colour a chain of pairs as before: one colour holds the digit everywhere, the other nowhere. If two cells of one colour share a row, column or box, that colour would put the digit there twice, so none of its cells can hold it.',
+        position:
+            '82..+1.4+6...+643+25+1+8+41...6..+26+51+2.8.3+42.+8.5+4+1.6.4+91+6.8+25+1+8+26+4..5...4.21+6+8..+67...+241:',
+    },
 ];
 
 /**
@@ -202,10 +226,11 @@ export function walkThrough(lesson: Lesson): WalkThrough {
         throw new Error(`The example for ${lesson.title} doesn’t start with a ${lesson.title}`);
     }
     const intro = frame(lesson.intro, new Map());
-    return { board, frames: [intro, ...framesFor(board, step, lesson.title)] };
+    return { board, frames: [intro, ...framesFor(board, step, lesson)] };
 }
 
-function framesFor(board: Board, step: Step, title: string): Frame[] {
+function framesFor(board: Board, step: Step, lesson: Lesson): Frame[] {
+    const { title } = lesson;
     switch (step.technique) {
         case 'hiddenSingle':
             return hiddenSingle(board, step);
@@ -225,7 +250,7 @@ function framesFor(board: Board, step: Step, title: string): Frame[] {
         case 'xyWing':
             return xyWing(board, step, title);
         case 'simpleColouring':
-            throw new Error(`There’s no lesson for ${title} yet`);
+            return colouring(board, step, lesson);
         case 'fallback':
             throw new Error(`The example for ${title} needs a digit from the solution`);
     }
@@ -481,6 +506,62 @@ function xyWing(board: Board, step: Step, title: string): Frame[] {
 
 function capitalise(text: string): string {
     return text[0].toUpperCase() + text.slice(1);
+}
+
+/** Simple colouring: a chain of pairs in two colours, one of which holds the digit. */
+function colouring(board: Board, step: Step, lesson: Lesson): Frame[] {
+    const clash = colourClash(step);
+    if ((clash ? 'wrap' : 'trap') !== lesson.rule) {
+        throw new Error(`The example for ${lesson.title} doesn’t use its rule`);
+    }
+    const [{ digit }] = step.eliminations;
+    const [colourA, colourB] = step.evidence.colours!;
+    const links = chainLinks(step);
+    const marks = new Map<CellIndex, Mark>(step.evidence.cells.map((cell) => [cell, 'source']));
+    const look = frame(
+        `Look at the ${digit}s that have only two places in a row, column or box. In each such pair, one cell is ${digit} and the other isn’t. Here the pairs join up into a chain.`,
+        marks,
+        { links }
+    );
+
+    for (const cell of colourA) marks.set(cell, 'colourA');
+    for (const cell of colourB) marks.set(cell, 'colourB');
+    const colours = frame(
+        `Colour the chain, alternating along it. Either every blue cell is ${digit} or every amber one is.`,
+        marks,
+        { links }
+    );
+
+    let text: string;
+    if (clash) {
+        for (const cell of clash.house.cells) if (!marks.has(cell)) marks.set(cell, 'house');
+        const name = COLOUR_NAMES[clash.colour === 0 ? 'colourA' : 'colourB'];
+        text = `Two ${name} cells share ${describeHouse(clash.house)}, so ${name} can’t be the colour that holds the ${digit}s. None of the ${name} cells can be ${digit}.`;
+    } else {
+        for (const { cell } of step.eliminations) marks.set(cell, 'house');
+        text = `A cell that sees both a blue and an amber cell can’t be ${digit}, whichever colour is right.`;
+    }
+    const strike = frame(`${text} That rules out ${notes(step.eliminations.length)}.`, marks, {
+        struck: step.eliminations,
+        links,
+    });
+    return [look, colours, strike, placeFreed(board, step, lesson.title, marks)];
+}
+
+/**
+ * The pairs that join a simple colouring chain: in each house of its evidence, the two chain
+ * cells there, which are the only two places for the digit. A pair that shares a line and a box
+ * is drawn once.
+ */
+export function chainLinks({ evidence }: Step): Link[] {
+    const seen = new Set<string>();
+    return evidence.houses.flatMap((house): Link[] => {
+        const [from, to] = evidence.cells.filter((cell) => house.cells.includes(cell));
+        const key = `${from}-${to}`;
+        if (to === undefined || seen.has(key)) return [];
+        seen.add(key);
+        return [{ from, to }];
+    });
 }
 
 /** The single that the step's removals leave, with those notes ghosted. */

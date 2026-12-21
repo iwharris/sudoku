@@ -13,6 +13,13 @@
     line-height: 2.5rem;
 }
 
+/* On a narrow phone a title such as "Hidden triple" needs the room, and the list already says the level. */
+@media (max-width: 24rem) {
+    .header > span {
+        display: none;
+    }
+}
+
 .title {
     margin: 0;
     font-size: 1.25rem;
@@ -22,6 +29,7 @@
 .link {
     margin-left: auto;
     padding: 0 0.25rem;
+    white-space: nowrap;
     background: transparent;
     color: var(--pen);
     font-weight: 600;
