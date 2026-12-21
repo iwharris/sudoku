@@ -142,6 +142,16 @@ export const LESSONS: readonly Lesson[] = [
         position:
             '9+2.46.3.+8..+4..2+9.5.3...9+624+4.2.+9..8..5.6.4+29..9..+2+84+5.58+92+4+3.6.7+1+39+8+6+5+4+2+2+46+751+8+39:',
     },
+    {
+        slug: 'xy-wing',
+        technique: 'xyWing',
+        level: 'advanced',
+        title: 'XY-Wing',
+        summary: 'Three cells with two notes each, where either choice leads to the same digit.',
+        intro: 'Take a cell with only two notes, X and Y, and two cells it sees: one with only X and Z, the other with only Y and Z. Whichever of X or Y the first cell takes, one of the other two must be Z. So no cell that sees both of them can be Z.',
+        position:
+            '96.37...1.3....+7+9..+87+9..36.+65+879.+1.+3+24+36+81.7.+7+1+9.53.8.+391..+74...+7.....3.8+2..39.17:',
+    },
 ];
 
 /**
@@ -213,6 +223,7 @@ function framesFor(board: Board, step: Step, title: string): Frame[] {
         case 'swordfish':
             return fish(board, step, title);
         case 'xyWing':
+            return xyWing(board, step, title);
         case 'simpleColouring':
             throw new Error(`There’s no lesson for ${title} yet`);
         case 'fallback':
@@ -439,6 +450,37 @@ function fish(board: Board, step: Step, title: string): Frame[] {
         { struck: step.eliminations }
     );
     return [look, strike, placeFreed(board, step, title, marks)];
+}
+
+/** XY-Wing: whichever of its two digits the pivot takes, one pincer must be the third digit. */
+function xyWing(board: Board, step: Step, title: string): Frame[] {
+    const [pivot, pincerX, pincerY] = step.evidence.cells;
+    const notesOf = (cell: CellIndex) =>
+        step.evidence.candidates.filter((note) => note.cell === cell).map(({ digit }) => digit);
+    const [x, y] = notesOf(pivot);
+    const z = step.eliminations[0].digit;
+    const marks = new Map<CellIndex, Mark>([[pivot, 'focus']]);
+    const look = frame(`${capitalise(describeCell(pivot))} can only be ${x} or ${y}.`, marks);
+
+    marks.set(pincerX, 'source').set(pincerY, 'source');
+    const pincers = frame(
+        `If it’s ${x}, ${describeCell(pincerX)} must be ${z}. If it’s ${y}, ${describeCell(pincerY)} must be ${z}.`,
+        marks
+    );
+
+    for (const cell of PEERS[pincerX]) {
+        if (PEERS[pincerY].includes(cell) && !marks.has(cell)) marks.set(cell, 'house');
+    }
+    const strike = frame(
+        `Either way one of them is ${z}, so no cell that sees both can be ${z}. That rules out ${notes(step.eliminations.length)}.`,
+        marks,
+        { struck: step.eliminations }
+    );
+    return [look, pincers, strike, placeFreed(board, step, title, marks)];
+}
+
+function capitalise(text: string): string {
+    return text[0].toUpperCase() + text.slice(1);
 }
 
 /** The single that the step's removals leave, with those notes ghosted. */

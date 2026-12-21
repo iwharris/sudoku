@@ -242,7 +242,7 @@ it('names a lesson whose example isn’t followed by a single', () => {
 const ADVANCED = LESSONS.filter((lesson) => lesson.level === 'advanced');
 
 it('has a lesson for each advanced technique, in the order they are tried', () => {
-    expect(ADVANCED.map((lesson) => lesson.technique)).toEqual(['xWing', 'swordfish']);
+    expect(ADVANCED.map((lesson) => lesson.technique)).toEqual(['xWing', 'swordfish', 'xyWing']);
 });
 
 describe.each([
@@ -285,5 +285,33 @@ describe.each([
         for (const cell of covers.flatMap((line) => line.cells)) {
             expect(frames[1].marks.has(cell) || frames[2].marks.get(cell) === 'house').toBe(true);
         }
+    });
+});
+
+describe('the XY-Wing lesson', () => {
+    const lesson = byTechnique('xyWing');
+    const step = nextStep(parsePosition(lesson.position))!;
+    const [pivot, ...pincers] = step.evidence.cells;
+    const { frames } = walkThrough(lesson);
+
+    it('takes the pivot, then each pincer, then strikes and places', () => {
+        expect(frames.slice(1).map((frame) => frame.text)).toEqual([
+            'Row 7, column 8 can only be 2 or 5.',
+            'If it’s 2, row 7, column 5 must be 6. If it’s 5, row 9, column 7 must be 6.',
+            'Either way one of them is 6, so no cell that sees both can be 6. That rules out one note.',
+            'With those notes gone, row 7, column 5 is the only place left for the 6 in row 7.',
+        ]);
+        expect(frames[3]).toMatchObject({ struck: step.eliminations, gone: [] });
+        expect(frames[4]).toMatchObject({ struck: [], gone: step.eliminations });
+    });
+
+    it('marks the pivot, the pincers, then the cells that see both pincers', () => {
+        expect(frames[1].marks.get(pivot)).toBe('focus');
+        for (const cell of pincers) expect(frames[2].marks.get(cell)).toBe('source');
+        const both = PEERS[pincers[0]].filter(
+            (cell) => cell !== pivot && PEERS[pincers[1]].includes(cell)
+        );
+        for (const cell of both) expect(frames[3].marks.get(cell)).toBe('house');
+        expect(frames[3].marks.get(pivot)).toBe('focus');
     });
 });
