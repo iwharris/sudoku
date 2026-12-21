@@ -21,7 +21,10 @@ it('grades a puzzle that needs a moderate technique as hard', () => {
     expect(gradePuzzle(parseValues(PUZZLES.hard[0]))).toBe('hard');
 });
 
-it('gives no grade to a puzzle that needs more than the moderate techniques', () => {
+it('gives no grade to a puzzle that needs more than the known techniques', () => {
     expect(gradePuzzle(parseValues(NEEDS_FALLBACK))).toBeNull();
-    expect(gradePuzzle(parseValues(NEEDS_ADVANCED))).toBeNull();
+});
+
+it('grades a puzzle that needs an advanced technique as advanced', () => {
+    expect(gradePuzzle(parseValues(NEEDS_ADVANCED))).toBe('advanced');
 });

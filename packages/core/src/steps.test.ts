@@ -130,15 +130,24 @@ describe('applyStep', () => {
     });
 });
 
-it('uses a moderate technique on every Hard puzzle', () => {
-    for (const text of PUZZLES.hard) {
-        const used = [...solveSteps(parseBoard(text))].map((step) => step.technique);
-        expect(used).not.toContain('fallback');
-        expect(used.some((id) => id !== 'fallback' && TECHNIQUE_LEVELS[id] === 'moderate')).toBe(
-            true
-        );
+it.each([
+    ['Hard', 'hard', 'moderate'],
+    ['Advanced', 'advanced', 'advanced'],
+] as const)(
+    'needs a %s technique, and nothing harder, for every %s puzzle',
+    (_, difficulty, level) => {
+        expect(PUZZLES[difficulty]).toHaveLength(100);
+        const harder = level === 'moderate' ? ['advanced'] : [];
+        for (const text of PUZZLES[difficulty]) {
+            const levels = [...solveSteps(parseBoard(text))].map(({ technique }) =>
+                technique === 'fallback' ? 'fallback' : TECHNIQUE_LEVELS[technique]
+            );
+            expect(levels).not.toContain('fallback');
+            expect(levels).toContain(level);
+            for (const other of harder) expect(levels).not.toContain(other);
+        }
     }
-});
+);
 
 it('tries the advanced techniques after the moderate ones, in order', () => {
     expect(TECHNIQUE_ORDER.slice(-4)).toEqual(['xWing', 'swordfish', 'xyWing', 'simpleColouring']);
@@ -147,7 +156,7 @@ it('tries the advanced techniques after the moderate ones, in order', () => {
 it('never rules out a digit of the solution with an advanced technique', () => {
     const advanced = { xWing, swordfish, xyWing, simpleColouring };
     const fired = { xWing: 0, swordfish: 0, xyWing: 0, simpleColouring: 0 };
-    for (const text of [...PUZZLES.medium, ...PUZZLES.hard]) {
+    for (const text of [...PUZZLES.medium, ...PUZZLES.hard, ...PUZZLES.advanced]) {
         const solution = solve(parseValues(text))!;
         let board = applyMove(parseBoard(text), { type: 'fillCandidates' });
         for (const step of solveSteps(board)) {

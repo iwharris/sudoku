@@ -19,6 +19,6 @@
 /* Phones in landscape: side by side, so a dialog fits without scrolling. */
 @media (max-height: 26rem) {
     .picker {
-        grid-template-columns: repeat(3, 1fr);
+        grid-template-columns: repeat(4, 1fr);
     }
 }

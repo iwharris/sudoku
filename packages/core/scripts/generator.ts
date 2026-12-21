@@ -11,6 +11,7 @@ const CLUE_TARGETS: Record<Difficulty, readonly [min: number, max: number]> = {
     easy: [36, 40],
     medium: [27, 32],
     hard: [0, 0],
+    advanced: [0, 0],
 };
 
 /** Generates a puzzle with one solution that `gradePuzzle` puts at the given difficulty. */

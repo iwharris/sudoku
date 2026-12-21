@@ -42,6 +42,7 @@ describe('starting a game', () => {
         ['Easy', PUZZLES.easy[0]],
         ['Medium', PUZZLES.medium[0]],
         ['Hard', PUZZLES.hard[0]],
+        ['Advanced', PUZZLES.advanced[0]],
     ])('offers %s when there is no saved game', async (difficulty, puzzle) => {
         await startGame(userEvent.setup(), memoryStorage(), difficulty);
 
