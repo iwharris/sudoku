@@ -1,4 +1,4 @@
-import type { Step } from '@sudoku/core';
+import { HOUSES, type CellIndex, type Digit, type House, type Step } from '@sudoku/core';
 import { describeCell, describeHouse, listDigits } from '../game/describe';
 import type { ShownHint } from '../game/useGame';
 import styles from './HintMessage.module.css';
@@ -50,15 +50,35 @@ function describeStep({ technique, placements, evidence }: Step): string {
 
 const COUNTS = ['', '', 'two', 'three'];
 
-const ADVANCED_NAMES = {
-    xWing: 'X-Wing',
-    swordfish: 'Swordfish',
-    xyWing: 'XY-Wing',
-    simpleColouring: 'Simple colouring',
-} as const;
+/** `rows 2 and 7`, for lines of one type. */
+function describeLines(lines: readonly House[]): string {
+    return `${lines[0].type}s ${listDigits(lines.map(({ index }) => index + 1))}`;
+}
+
+/** A cell's notes in the step's evidence. */
+function digitsOf({ evidence }: Step, cell: CellIndex): Digit[] {
+    return evidence.candidates.filter((note) => note.cell === cell).map(({ digit }) => digit);
+}
+
+/**
+ * A colour is ruled out when two of its cells share a house, which the hint names. Otherwise the
+ * removed notes are outside the chain, in cells that see both colours.
+ */
+function describeColouring({ eliminations, evidence }: Step): string {
+    const { digit } = eliminations[0];
+    const chain = `Simple colouring: following the ${digit}s that have only two places in a house, the cells split into two sets, and one of them holds every ${digit}.`;
+    const ruledOut = evidence.colours?.find((colour) => colour.includes(eliminations[0].cell));
+    const clash =
+        ruledOut &&
+        HOUSES.find((house) => ruledOut.filter((cell) => house.cells.includes(cell)).length > 1);
+    return clash
+        ? `${chain} One set would put two ${digit}s in ${describeHouse(clash)}, so none of its cells can be ${digit}.`
+        : `${chain} So no cell that sees both sets can be ${digit}.`;
+}
 
 /** The step that ruled out notes and so freed the hinted cell. */
-function describeRemoval({ technique, evidence }: Step): string {
+function describeRemoval(step: Step): string {
+    const { technique, evidence } = step;
     const [first, second] = evidence.houses.map(describeHouse);
     const digits = [...new Set(evidence.candidates.map(({ digit }) => digit))].sort(
         (a, b) => a - b
@@ -75,12 +95,20 @@ function describeRemoval({ technique, evidence }: Step): string {
         case 'hiddenPair':
         case 'hiddenTriple':
             return `${technique === 'hiddenPair' ? 'Hidden pair' : 'Hidden triple'}: in ${first}, ${listDigits(digits)} fit in only ${count} cells, so those cells can’t hold any other digit.`;
-        // Until each has its own line, so a hint still works on a board that needs one.
         case 'xWing':
-        case 'swordfish':
-        case 'xyWing':
+        case 'swordfish': {
+            const half = evidence.houses.length / 2;
+            const [bases, covers] = [evidence.houses.slice(0, half), evidence.houses.slice(half)];
+            return `${technique === 'xWing' ? 'X-Wing' : 'Swordfish'}: the ${digits[0]}s in ${describeLines(bases)} are all in ${describeLines(covers)}, so no other cell of those ${covers[0].type}s can be ${digits[0]}.`;
+        }
+        case 'xyWing': {
+            const [pivot, pincerX, pincerY] = evidence.cells.map(describeCell);
+            const [x, y] = digitsOf(step, evidence.cells[0]);
+            const z = step.eliminations[0].digit;
+            return `XY-Wing: ${pivot} is ${x} or ${y}, so ${pincerX} or ${pincerY} is ${z}, and no cell that sees both of them can be ${z}.`;
+        }
         case 'simpleColouring':
-            return `${ADVANCED_NAMES[technique]} rules out notes elsewhere on the board.`;
+            return describeColouring(step);
         default:
             throw new Error(`A ${technique} places a digit, so it never frees a cell`);
     }

@@ -1,6 +1,9 @@
 import { expect, it, jest } from '@jest/globals';
 import {
+    applyMove,
     BOXES,
+    getHint,
+    parseBoard,
     COLUMNS,
     HOUSES_OF,
     ROWS,
@@ -124,18 +127,72 @@ it('refuses a removal that places a digit', () => {
     quiet.mockRestore();
 });
 
-it.each<[TechniqueId, string]>([
-    ['xWing', 'X-Wing'],
-    ['swordfish', 'Swordfish'],
-    ['xyWing', 'XY-Wing'],
-    ['simpleColouring', 'Simple colouring'],
-])('names a %s that freed the cell, without crashing', (technique, name) => {
-    const via: Step = {
-        technique,
-        placements: [],
-        eliminations: [{ cell: 2, digit: 5 }],
-        evidence: { cells: [], houses: [], candidates: [] },
-    };
+const colouring = (eliminated: readonly number[]): Step => ({
+    technique: 'simpleColouring',
+    placements: [],
+    eliminations: eliminated.map((cell) => ({ cell, digit: 5 })),
+    evidence: {
+        cells: [0, 4, 21, 27, 30],
+        houses: [ROWS[0], ROWS[3], COLUMNS[0], COLUMNS[3]],
+        candidates: [0, 4, 21, 27, 30].map((cell) => ({ cell, digit: 5 })),
+        colours: [
+            [0, 30],
+            [4, 21, 27],
+        ],
+    },
+});
+
+const CHAIN =
+    'Simple colouring: following the 5s that have only two places in a house, the cells split into two sets, and one of them holds every 5.';
+
+it.each<[string, Step, string]>([
+    [
+        'X-Wing',
+        removal('xWing', [ROWS[1], ROWS[6], COLUMNS[2], COLUMNS[7]], [11, 16, 56, 61], [4]),
+        'X-Wing: the 4s in rows 2 and 7 are all in columns 3 and 8, so no other cell of those columns can be 4.',
+    ],
+    [
+        'Swordfish',
+        removal(
+            'swordfish',
+            [COLUMNS[0], COLUMNS[4], COLUMNS[8], ROWS[1], ROWS[5], ROWS[7]],
+            [9, 13, 49, 53, 63, 71],
+            [6]
+        ),
+        'Swordfish: the 6s in columns 1, 5 and 9 are all in rows 2, 6 and 8, so no other cell of those rows can be 6.',
+    ],
+    [
+        'XY-Wing',
+        {
+            technique: 'xyWing',
+            placements: [],
+            eliminations: [{ cell: 1, digit: 3 }],
+            evidence: {
+                cells: [0, 3, 18],
+                houses: [],
+                candidates: [
+                    { cell: 0, digit: 1 },
+                    { cell: 0, digit: 2 },
+                    { cell: 3, digit: 1 },
+                    { cell: 3, digit: 3 },
+                    { cell: 18, digit: 2 },
+                    { cell: 18, digit: 3 },
+                ],
+            },
+        },
+        'XY-Wing: row 1, column 1 is 1 or 2, so row 1, column 4 or row 3, column 1 is 3, and no cell that sees both of them can be 3.',
+    ],
+    [
+        'simple colouring trap',
+        colouring([37, 38]),
+        `${CHAIN} So no cell that sees both sets can be 5.`,
+    ],
+    [
+        'simple colouring wrap',
+        colouring([4, 21, 27]),
+        `${CHAIN} One set would put two 5s in the top-middle box, so none of its cells can be 5.`,
+    ],
+])('names the %s that freed the cell', (_, via, reason) => {
     render(
         <HintMessage
             hint={{ hint: { type: 'step', step: single, via }, cell: 2, explained: true }}
@@ -143,6 +200,23 @@ it.each<[TechniqueId, string]>([
     );
 
     expect(screen.getByRole('status', { name: 'Hint' })).toHaveTextContent(
-        `${name} rules out notes elsewhere on the board. That leaves 4 for this cell.`
+        `${reason} That leaves 4 for this cell.`
+    );
+});
+
+it('explains a real board where simple colouring frees the cell', () => {
+    const board = applyMove(
+        parseBoard(
+            '.3.9.187.8.2.3....9.78......9..5.3847.8...9513..198267.8.6721......8.7.6673419528'
+        ),
+        { type: 'fillCandidates' }
+    );
+    const hint = getHint(board)!;
+    const cell = hint.type === 'step' ? hint.step.placements[0].cell : 0;
+
+    render(<HintMessage hint={{ hint, cell, explained: true }} />);
+
+    expect(screen.getByRole('status', { name: 'Hint' })).toHaveTextContent(
+        /^Simple colouring: following the \ds .* That leaves \d for this cell\.$/
     );
 });
