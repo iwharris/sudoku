@@ -2,12 +2,15 @@ import { describe, expect, it } from '@jest/globals';
 import type { Board, CellIndex } from './board';
 import type { Digit } from './digits';
 import { digitsIn } from './candidates';
-import { formatValues, parseBoard } from './format';
+import { formatValues, parseBoard, parseValues } from './format';
 import { CELLS } from './houses';
 import { applyMove } from './moves';
 import { PUZZLES } from './puzzles';
 import { solve } from './solver';
-import { applyStep, nextStep, solveSteps } from './steps';
+import { applyStep, nextStep, solveSteps, TECHNIQUE_ORDER } from './steps';
+import { simpleColouring } from './techniques/colouring';
+import { swordfish, xWing } from './techniques/fish';
+import { xyWing } from './techniques/xyWing';
 import { TECHNIQUE_LEVELS } from './techniques/levels';
 import { NEEDS_FALLBACK, PUZZLE, SOLUTION } from './testing/fixtures';
 
@@ -135,4 +138,29 @@ it('uses a moderate technique on every Hard puzzle', () => {
             true
         );
     }
+});
+
+it('tries the advanced techniques after the moderate ones, in order', () => {
+    expect(TECHNIQUE_ORDER.slice(-4)).toEqual(['xWing', 'swordfish', 'xyWing', 'simpleColouring']);
+});
+
+it('never rules out a digit of the solution with an advanced technique', () => {
+    const advanced = { xWing, swordfish, xyWing, simpleColouring };
+    const fired = { xWing: 0, swordfish: 0, xyWing: 0, simpleColouring: 0 };
+    for (const text of [...PUZZLES.medium, ...PUZZLES.hard]) {
+        const solution = solve(parseValues(text))!;
+        let board = applyMove(parseBoard(text), { type: 'fillCandidates' });
+        for (const step of solveSteps(board)) {
+            for (const [id, technique] of Object.entries(advanced)) {
+                const found = technique(board);
+                if (!found) continue;
+                fired[id as keyof typeof fired]++;
+                for (const { cell, digit } of found.eliminations) {
+                    expect(solution[cell]).not.toBe(digit);
+                }
+            }
+            board = applyStep(board, step);
+        }
+    }
+    for (const count of Object.values(fired)) expect(count).toBeGreaterThan(0);
 });

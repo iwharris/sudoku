@@ -13,4 +13,8 @@ export const TECHNIQUE_LEVELS: Readonly<Record<Exclude<TechniqueId, 'fallback'>,
         hiddenPair: 'moderate',
         nakedTriple: 'moderate',
         hiddenTriple: 'moderate',
+        xWing: 'advanced',
+        swordfish: 'advanced',
+        xyWing: 'advanced',
+        simpleColouring: 'advanced',
     };

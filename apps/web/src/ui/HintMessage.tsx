@@ -38,6 +38,10 @@ function describeStep({ technique, placements, evidence }: Step): string {
         case 'nakedTriple':
         case 'hiddenPair':
         case 'hiddenTriple':
+        case 'xWing':
+        case 'swordfish':
+        case 'xyWing':
+        case 'simpleColouring':
             throw new Error(`A hint is always a placement, never a ${technique}`);
         case 'fallback':
             return `It’s ${digit}, from the solution. Hints can’t explain this one yet.`;
@@ -45,6 +49,13 @@ function describeStep({ technique, placements, evidence }: Step): string {
 }
 
 const COUNTS = ['', '', 'two', 'three'];
+
+const ADVANCED_NAMES = {
+    xWing: 'X-Wing',
+    swordfish: 'Swordfish',
+    xyWing: 'XY-Wing',
+    simpleColouring: 'Simple colouring',
+} as const;
 
 /** The step that ruled out notes and so freed the hinted cell. */
 function describeRemoval({ technique, evidence }: Step): string {
@@ -64,6 +75,12 @@ function describeRemoval({ technique, evidence }: Step): string {
         case 'hiddenPair':
         case 'hiddenTriple':
             return `${technique === 'hiddenPair' ? 'Hidden pair' : 'Hidden triple'}: in ${first}, ${listDigits(digits)} fit in only ${count} cells, so those cells can’t hold any other digit.`;
+        // Until each has its own line, so a hint still works on a board that needs one.
+        case 'xWing':
+        case 'swordfish':
+        case 'xyWing':
+        case 'simpleColouring':
+            return `${ADVANCED_NAMES[technique]} rules out notes elsewhere on the board.`;
         default:
             throw new Error(`A ${technique} places a digit, so it never frees a cell`);
     }

@@ -12,6 +12,10 @@ export type TechniqueId =
     | 'nakedTriple'
     | 'hiddenPair'
     | 'hiddenTriple'
+    | 'xWing'
+    | 'swordfish'
+    | 'xyWing'
+    | 'simpleColouring'
     | 'fallback';
 
 /** What justifies a step, for hints and tutorials to highlight. */
@@ -19,6 +23,8 @@ export interface Evidence {
     readonly cells: readonly CellIndex[];
     readonly houses: readonly House[];
     readonly candidates: readonly CellDigit[];
+    /** The two colours of a simple colouring chain, each ascending. The first holds its lowest cell. */
+    readonly colours?: readonly [readonly CellIndex[], readonly CellIndex[]];
 }
 
 /** One deduction. It places digits, rules out candidates, or both. */

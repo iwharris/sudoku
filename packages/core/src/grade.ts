@@ -11,12 +11,13 @@ const EASY_MIN_CLUES = 34;
 /**
  * Grades a puzzle that has one solution. Easy and medium need only singles and differ by clue
  * count, and hard needs a moderate technique. A puzzle that needs more than the known techniques
- * gets no grade, so hints never have to give a digit from the solution.
+ * gets no grade, so hints never have to give a digit from the solution. Nor, until Advanced is a
+ * difficulty, does one that needs an advanced technique.
  */
 export function gradePuzzle(givens: Values): Difficulty | null {
     let moderate = false;
     for (const { technique } of solveSteps(createBoard(givens))) {
-        if (technique === 'fallback') return null;
+        if (technique === 'fallback' || TECHNIQUE_LEVELS[technique] === 'advanced') return null;
         if (TECHNIQUE_LEVELS[technique] === 'moderate') moderate = true;
     }
     if (moderate) return 'hard';
