@@ -31,6 +31,7 @@ describe.each(LESSONS.map((lesson) => [lesson.title, lesson] as const))('%s', (_
             placed: [],
             struck: [],
             gone: [],
+            links: [],
         });
     });
 

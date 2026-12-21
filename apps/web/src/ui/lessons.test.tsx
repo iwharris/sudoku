@@ -204,6 +204,7 @@ describe('the labels of a lesson board', () => {
         placed: [],
         struck,
         gone,
+        links: [],
     });
     const withNotes = (mask: number) => {
         const board = parseBoard('.'.repeat(81));
@@ -239,6 +240,27 @@ describe('the labels of a lesson board', () => {
         expect(lessonCell(1, 1)).toHaveAccessibleName(
             'Row 1, column 1: empty, notes none; 2 and 3 ruled out'
         );
+    });
+
+    it('names the colour of a coloured cell', () => {
+        const coloured: Frame = {
+            ...frame([], []),
+            marks: new Map([
+                [0, 'colourA'],
+                [1, 'colourB'],
+            ]),
+        };
+        render(<LessonBoard board={withNotes(maskOf(5, 7))} frame={coloured} />);
+        expect(lessonCell(1, 1)).toHaveAccessibleName('Row 1, column 1: empty, notes 5, 7; blue');
+        expect(lessonCell(1, 2)).toHaveAccessibleName('Row 1, column 2: empty; amber');
+    });
+
+    it('draws a dashed line for each link', () => {
+        const linked: Frame = { ...frame([], []), links: [{ from: 0, to: 4 }] };
+        render(<LessonBoard board={withNotes(0)} frame={linked} />);
+        expect(
+            document.querySelectorAll('svg g[data-link-from="0"][data-link-to="4"] line')
+        ).toHaveLength(1);
     });
 
     it('lists notes when none are ruled out', () => {

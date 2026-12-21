@@ -36,6 +36,8 @@ export interface Lesson {
      * technique must be the first deduction `nextStep` finds in it, which a test checks.
      */
     readonly position: string;
+    /** Which of simple colouring's two rules the example uses, for its lessons. */
+    readonly rule?: 'trap' | 'wrap';
 }
 
 /** Easiest first, which is also the order they are listed in. */
@@ -127,7 +129,16 @@ export const LESSONS: readonly Lesson[] = [
  * `source` a digit that does the ruling out, `ruledOut` a cell it rules out, and `answer` the
  * cell the deduction fills.
  */
-export type Mark = 'house' | 'focus' | 'source' | 'ruledOut' | 'answer';
+export type Mark = 'house' | 'focus' | 'source' | 'ruledOut' | 'answer' | 'colourA' | 'colourB';
+
+/** The names a lesson gives the two colours of a simple colouring chain. */
+export const COLOUR_NAMES = { colourA: 'blue', colourB: 'amber' } as const;
+
+/** Two cells joined in a simple colouring chain, drawn as a dashed line. */
+export interface Link {
+    readonly from: CellIndex;
+    readonly to: CellIndex;
+}
 
 export interface Arrow {
     readonly from: CellIndex;
@@ -145,6 +156,7 @@ export interface Frame {
     readonly struck: readonly CellDigit[];
     /** Notes earlier frames ruled out, shown as ghosts. */
     readonly gone: readonly CellDigit[];
+    readonly links: readonly Link[];
 }
 
 export interface WalkThrough {
@@ -192,7 +204,16 @@ function frame(
     marks: ReadonlyMap<CellIndex, Mark>,
     extra: Partial<Frame> = {}
 ): Frame {
-    return { text, marks: new Map(marks), arrows: [], placed: [], struck: [], gone: [], ...extra };
+    return {
+        text,
+        marks: new Map(marks),
+        arrows: [],
+        placed: [],
+        struck: [],
+        gone: [],
+        links: [],
+        ...extra,
+    };
 }
 
 function hiddenSingle(board: Board, step: Step): Frame[] {

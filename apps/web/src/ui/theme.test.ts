@@ -75,6 +75,15 @@ const PAIRS = [
     ['pen', 'hint'],
     ['pencil', 'hint'],
     ['error', 'hint'], // a wrong digit that also conflicts
+    // A simple colouring lesson's two sets, whose notes a lesson may strike.
+    ['ink', 'colour-a'],
+    ['pen', 'colour-a'],
+    ['pencil', 'colour-a'],
+    ['error', 'colour-a'],
+    ['ink', 'colour-b'],
+    ['pen', 'colour-b'],
+    ['pencil', 'colour-b'],
+    ['error', 'colour-b'],
     ['error', 'error-paper'],
     ['error', 'page'],
     ['pen', 'key'],
