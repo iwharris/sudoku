@@ -10,6 +10,7 @@ import { hiddenPair, hiddenTriple, nakedPair, nakedTriple } from './subsets';
 import { nakedSingle } from './nakedSingle';
 import { swordfish, xWing } from './fish';
 import { xyWing } from './xyWing';
+import { simpleColouring } from './colouring';
 import { TECHNIQUE_LEVELS } from './levels';
 
 /** An empty board with every candidate, except in the cells listed. */
@@ -342,5 +343,45 @@ describe('xyWing', () => {
     it('finds nothing when the pincers share no third digit', () => {
         const apart = withCandidates({ 0: maskOf(1, 2), 3: maskOf(1, 3), 18: maskOf(2, 4) });
         expect(xyWing(apart)).toBeNull();
+    });
+});
+
+describe('simpleColouring', () => {
+    it('rules the digit out of a cell that sees both colours', () => {
+        // The 5s pair up in row 1 (r1c1, r1c5), column 1 (r1c1, r5c1) and column 5 (r1c5, r5c5).
+        const chain = [0, 4, 36, 40];
+        const board = withCandidates(onlyIn(5, [ROWS[0], COLUMNS[0], COLUMNS[4]], chain));
+        expect(simpleColouring(board)).toEqual({
+            technique: 'simpleColouring',
+            placements: [],
+            eliminations: notes(5, [37, 38, 39, 41, 42, 43, 44]),
+            evidence: {
+                cells: chain,
+                houses: [ROWS[0], COLUMNS[0], COLUMNS[4]],
+                candidates: notes(5, chain),
+                colours: [
+                    [0, 40],
+                    [4, 36],
+                ],
+            },
+        });
+    });
+
+    it('rules out a colour that appears twice in one house', () => {
+        // Pairs in row 1, column 1, row 4 and column 4. r1c5 and r3c4 share a colour and a box.
+        const chain = [0, 4, 21, 27, 30];
+        const board = withCandidates(onlyIn(5, [ROWS[0], COLUMNS[0], ROWS[3], COLUMNS[3]], chain));
+        const step = simpleColouring(board);
+        expect(step?.eliminations).toEqual(notes(5, [4, 21, 27]));
+        expect(step?.evidence.cells).toEqual(chain);
+        expect(step?.evidence.colours).toEqual([
+            [0, 30],
+            [4, 21, 27],
+        ]);
+        expect(step?.evidence.houses).toEqual([ROWS[0], ROWS[3], COLUMNS[0], COLUMNS[3]]);
+    });
+
+    it('finds nothing without a chain of three cells', () => {
+        expect(simpleColouring(withCandidates(onlyIn(5, [ROWS[0]], [0, 4])))).toBeNull();
     });
 });
