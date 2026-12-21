@@ -8,7 +8,7 @@ import {
     type CellIndex,
     type Digit,
 } from '@sudoku/core';
-import type { Arrow, Frame } from '../game/lessons';
+import { COLOUR_NAMES, type Arrow, type Frame, type Link, type Mark } from '../game/lessons';
 import { listDigits } from '../game/describe';
 import { Notes, type NoteState } from './Board';
 import boardStyles from './Board.module.css';
@@ -40,7 +40,7 @@ export function LessonBoard({ board, frame }: { board: Board; frame: Frame }) {
                                 <div
                                     key={cell}
                                     role="gridcell"
-                                    aria-label={`${describe(cell)}: ${value || describeNotes(notes, cellStates)}`}
+                                    aria-label={`${describe(cell)}: ${value || describeNotes(notes, cellStates)}${colourOf(mark)}`}
                                     aria-readonly={isGiven(board, cell)}
                                     className={`${boardStyles.cell} ${styles.cell}`}
                                     data-mark={mark}
@@ -62,6 +62,9 @@ export function LessonBoard({ board, frame }: { board: Board; frame: Frame }) {
                 ))}
             </div>
             <svg className={styles.arrows} viewBox="0 0 9 9" aria-hidden="true">
+                {frame.links.map((link) => (
+                    <LinkLine key={`link-${link.from}-${link.to}`} {...link} />
+                ))}
                 {frame.arrows.map((arrow) => (
                     <ArrowLine key={`${arrow.from}-${arrow.to}`} {...arrow} />
                 ))}
@@ -98,6 +101,8 @@ const START_GAP = 0.22;
 const END_GAP = 0.36;
 const HEAD_LENGTH = 0.26;
 const HEAD_WIDTH = 0.2;
+/** How far a link stops short of the centre of each cell, in cells. */
+const LINK_GAP = 0.3;
 
 function ArrowLine({ from, to }: Arrow) {
     const [x1, y1] = centre(from);
@@ -115,6 +120,28 @@ function ArrowLine({ from, to }: Arrow) {
             <polygon points={head.map((point) => point.map(round).join(',')).join(' ')} />
         </g>
     );
+}
+
+/** Dashed, with no head, since a link runs both ways. */
+function LinkLine({ from, to }: Link) {
+    const [x1, y1] = centre(from);
+    const [x2, y2] = centre(to);
+    const length = Math.hypot(x2 - x1, y2 - y1);
+    const [dx, dy] = [(x2 - x1) / length, (y2 - y1) / length];
+    const [start, end] = [
+        [x1 + dx * LINK_GAP, y1 + dy * LINK_GAP],
+        [x2 - dx * LINK_GAP, y2 - dy * LINK_GAP],
+    ].map((point) => point.map(round));
+    return (
+        <g data-link-from={from} data-link-to={to}>
+            <line x1={start[0]} y1={start[1]} x2={end[0]} y2={end[1]} />
+        </g>
+    );
+}
+
+/** `; blue` for a cell in one of a chain's colours. */
+function colourOf(mark?: Mark): string {
+    return mark === 'colourA' || mark === 'colourB' ? `; ${COLOUR_NAMES[mark]}` : '';
 }
 
 function centre(cell: CellIndex): [number, number] {

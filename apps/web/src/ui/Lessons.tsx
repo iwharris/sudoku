@@ -35,26 +35,20 @@ export function LessonList({ onOpen, onClose }: LessonListProps) {
                 return (
                     <section key={level} aria-label={LEVEL_NAMES[level]} className={styles.level}>
                         <h2 className={styles.levelName}>{LEVEL_NAMES[level]}</h2>
-                        {lessons.length > 0 ? (
-                            <ul className={styles.lessons}>
-                                {lessons.map((lesson) => (
-                                    <li key={lesson.slug}>
-                                        <button
-                                            type="button"
-                                            className={styles.lesson}
-                                            onClick={() => onOpen(lesson)}
-                                        >
-                                            <span className={styles.lessonTitle}>
-                                                {lesson.title}
-                                            </span>
-                                            <span className={styles.summary}>{lesson.summary}</span>
-                                        </button>
-                                    </li>
-                                ))}
-                            </ul>
-                        ) : (
-                            <p className={styles.soon}>Coming soon.</p>
-                        )}
+                        <ul className={styles.lessons}>
+                            {lessons.map((lesson) => (
+                                <li key={lesson.slug}>
+                                    <button
+                                        type="button"
+                                        className={styles.lesson}
+                                        onClick={() => onOpen(lesson)}
+                                    >
+                                        <span className={styles.lessonTitle}>{lesson.title}</span>
+                                        <span className={styles.summary}>{lesson.summary}</span>
+                                    </button>
+                                </li>
+                            ))}
+                        </ul>
                     </section>
                 );
             })}

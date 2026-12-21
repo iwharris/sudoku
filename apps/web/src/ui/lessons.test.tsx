@@ -3,7 +3,7 @@ import { render, screen, within } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
 import { memoryStorage } from '../../test/memoryStorage';
 import { maskOf, parseBoard } from '@sudoku/core';
-import type { Frame } from '../game/lessons';
+import { LESSONS, walkThrough, type Frame } from '../game/lessons';
 import { App } from './App';
 import { LessonBoard } from './LessonBoard';
 
@@ -45,8 +45,9 @@ describe('the list of lessons', () => {
             'Naked singleA cell where only one digit can go.',
         ]);
         expect(
-            within(screen.getByRole('region', { name: 'Advanced' })).getByText('Coming soon.')
-        ).toBeInTheDocument();
+            within(screen.getByRole('region', { name: 'Advanced' })).getAllByRole('button')[0]
+        ).toHaveTextContent(/^X-Wing/);
+        expect(screen.queryByText('Coming soon.')).not.toBeInTheDocument();
 
         await user.click(button('Close'));
         expect(window.location.hash).toBe('');
@@ -68,7 +69,7 @@ describe('the list of lessons', () => {
     });
 
     it('opens for an address that names no lesson', async () => {
-        openAt('#learn/x-wing');
+        openAt('#learn/no-such-lesson');
 
         expect(await screen.findByRole('heading', { name: 'Lessons' })).toBeInTheDocument();
     });
@@ -138,10 +139,11 @@ describe('a lesson', () => {
 
     it('ends the last lesson with Done, back to the list', async () => {
         const user = userEvent.setup();
-        openAt('#learn/hidden-triple');
-        await screen.findByRole('heading', { name: 'Hidden triple' });
+        const last = LESSONS[LESSONS.length - 1];
+        openAt(`#learn/${last.slug}`);
+        await screen.findByRole('heading', { name: last.title });
 
-        await user.keyboard('{ArrowRight>3/}');
+        await user.keyboard(`{ArrowRight>${walkThrough(last).frames.length - 1}/}`);
         await user.click(button('Done'));
 
         expect(window.location.hash).toBe('#learn');
@@ -189,6 +191,12 @@ describe('a moderate lesson', () => {
         expect(note(lessonCell(3, 4), 1)).toHaveAttribute('data-note', 'struck');
     });
 
+    it('lists five lessons under Advanced', async () => {
+        openAt('#learn');
+        const advanced = await screen.findByRole('region', { name: 'Advanced' });
+        expect(within(advanced).getAllByRole('button')).toHaveLength(5);
+    });
+
     it('is listed under Moderate', async () => {
         openAt('#learn');
         const moderate = await screen.findByRole('region', { name: 'Moderate' });
@@ -204,6 +212,7 @@ describe('the labels of a lesson board', () => {
         placed: [],
         struck,
         gone,
+        links: [],
     });
     const withNotes = (mask: number) => {
         const board = parseBoard('.'.repeat(81));
@@ -239,6 +248,27 @@ describe('the labels of a lesson board', () => {
         expect(lessonCell(1, 1)).toHaveAccessibleName(
             'Row 1, column 1: empty, notes none; 2 and 3 ruled out'
         );
+    });
+
+    it('names the colour of a coloured cell', () => {
+        const coloured: Frame = {
+            ...frame([], []),
+            marks: new Map([
+                [0, 'colourA'],
+                [1, 'colourB'],
+            ]),
+        };
+        render(<LessonBoard board={withNotes(maskOf(5, 7))} frame={coloured} />);
+        expect(lessonCell(1, 1)).toHaveAccessibleName('Row 1, column 1: empty, notes 5, 7; blue');
+        expect(lessonCell(1, 2)).toHaveAccessibleName('Row 1, column 2: empty; amber');
+    });
+
+    it('draws a dashed line for each link', () => {
+        const linked: Frame = { ...frame([], []), links: [{ from: 0, to: 4 }] };
+        render(<LessonBoard board={withNotes(0)} frame={linked} />);
+        expect(
+            document.querySelectorAll('svg g[data-link-from="0"][data-link-to="4"] line')
+        ).toHaveLength(1);
     });
 
     it('lists notes when none are ruled out', () => {
