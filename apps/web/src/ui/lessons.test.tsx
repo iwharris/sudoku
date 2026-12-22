@@ -73,6 +73,20 @@ describe('the list of lessons', () => {
 
         expect(await screen.findByRole('heading', { name: 'Lessons' })).toBeInTheDocument();
     });
+
+    it('offers Settings to switch themes, without Help', async () => {
+        const user = userEvent.setup();
+        openAt('#learn');
+        await screen.findByRole('heading', { name: 'Lessons' });
+
+        expect(screen.queryByRole('button', { name: 'Help' })).not.toBeInTheDocument();
+        await user.click(button('Settings'));
+        const dialog = screen.getByRole('dialog', { name: 'Settings' });
+        await user.click(within(dialog).getByRole('radio', { name: 'Dark' }));
+
+        expect(document.documentElement.getAttribute('data-theme')).toBe('dark');
+        document.documentElement.removeAttribute('data-theme');
+    });
 });
 
 describe('a lesson', () => {
@@ -157,6 +171,26 @@ describe('a lesson', () => {
 
         window.history.back();
         expect(await screen.findByRole('heading', { name: 'Lessons' })).toBeInTheDocument();
+    });
+
+    it('offers Settings without Help and ignores arrow keys while Settings is open', async () => {
+        const user = userEvent.setup();
+        openAt('#learn/hidden-single');
+        await screen.findByRole('heading', { name: 'Hidden single' });
+
+        expect(screen.queryByRole('button', { name: 'Help' })).not.toBeInTheDocument();
+        await user.click(button('Settings'));
+        const dialog = screen.getByRole('dialog', { name: 'Settings' });
+        await user.keyboard('{ArrowRight}');
+        expect(screen.getByText('1 of 5')).toBeInTheDocument();
+
+        await user.click(within(dialog).getByRole('radio', { name: 'Dark' }));
+        expect(document.documentElement.getAttribute('data-theme')).toBe('dark');
+
+        await user.click(within(dialog).getByRole('button', { name: 'Done' }));
+        await user.keyboard('{ArrowRight}');
+        expect(screen.getByText('2 of 5')).toBeInTheDocument();
+        document.documentElement.removeAttribute('data-theme');
     });
 });
 

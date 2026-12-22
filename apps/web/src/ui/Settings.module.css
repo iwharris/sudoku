@@ -120,16 +120,6 @@
     font-size: 0.875rem;
 }
 
-.action {
-    display: block;
-    min-height: 2.75rem;
-    margin: 0;
-    padding: 0;
-    background: transparent;
-    color: var(--pen);
-    font-weight: 600;
-}
-
 /* High Contrast mode replaces the colours above, so the choice uses the system's selection colours. */
 @media (forced-colors: active) {
     .segment input:checked + .label {

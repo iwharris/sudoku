@@ -1,0 +1,62 @@
+.header {
+    display: flex;
+    gap: 0.625rem;
+    align-items: baseline;
+    /* Fixed, because mixed font sizes on one baseline make the line taller. */
+    height: 2.5rem;
+    line-height: 2.5rem;
+}
+
+.title {
+    margin: 0;
+    white-space: nowrap;
+    font-size: 1.25rem;
+    font-weight: 700;
+}
+
+.subtitle {
+    white-space: nowrap;
+}
+
+/* On a narrow phone a title such as "Hidden triple" needs the room, and the list already says the level. */
+@media (max-width: 26rem) {
+    .hideNarrow {
+        display: none;
+    }
+}
+
+.action {
+    margin-left: auto;
+    padding: 0 0.25rem;
+    white-space: nowrap;
+    background: transparent;
+    color: var(--pen);
+    font-weight: 600;
+}
+
+/* Help and Settings are icons, so they centre rather than sitting on the text baseline. */
+.icons {
+    display: flex;
+    align-self: center;
+    margin-left: auto;
+    margin-right: -0.5rem;
+}
+
+.action + .icons {
+    margin-left: 0;
+}
+
+/* The narrowest phones, 320px wide, fit a test board's header and both icons only when it is tighter. */
+@media (max-width: 22rem) {
+    .header {
+        gap: 0.25rem;
+    }
+
+    .title {
+        font-size: 1.125rem;
+    }
+
+    .action {
+        padding: 0;
+    }
+}

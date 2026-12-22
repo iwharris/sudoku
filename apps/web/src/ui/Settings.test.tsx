@@ -13,7 +13,6 @@ const openDialog = (settings: Partial<Settings> = {}) => {
     render(
         <SettingsDialog
             settings={{ ...DEFAULT_SETTINGS, ...settings }}
-            onLoadBoard={() => {}}
             onChange={onChange}
             onClose={onClose}
         />
@@ -66,11 +65,11 @@ describe('SettingsDialog', () => {
         expect(screen.queryByRole('button', { name: 'Lessons' })).not.toBeInTheDocument();
     });
 
-    it('keeps Load a test board under Developer', () => {
+    it('has no Load a test board action, which lives under New game', () => {
         openDialog();
 
-        const section = screen.getByRole('region', { name: 'Developer' });
-        expect(within(section).getByRole('button', { name: 'Load a test board' })).toBeVisible();
+        expect(screen.queryByRole('region', { name: 'Developer' })).not.toBeInTheDocument();
+        expect(screen.queryByRole('button', { name: 'Load a test board' })).not.toBeInTheDocument();
     });
 
     it('closes with Done', async () => {
