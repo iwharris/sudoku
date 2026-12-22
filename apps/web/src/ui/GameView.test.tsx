@@ -3,7 +3,6 @@ import { createSession, parseValues } from '@sudoku/core';
 import { fireEvent, render, screen, within } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
 import { getCell, getDigitKey } from '../../test/board';
-import { DEFAULT_SETTINGS } from '../game/settings';
 import type { ActiveGame } from '../game/useCurrentGame';
 import { GameView } from './GameView';
 
@@ -21,10 +20,10 @@ const view = (active: ActiveGame, autoNotes: boolean) => (
         game={active}
         saveFailed={false}
         onStart={() => {}}
-        settings={{ ...DEFAULT_SETTINGS, autoNotes }}
-        onSettingsChange={() => {}}
+        autoNotes={autoNotes}
         onLoadBoard={() => {}}
         onOpenLessons={() => {}}
+        onOpenSettings={() => {}}
         onCloseTestBoard={() => {}}
         covered={false}
     />

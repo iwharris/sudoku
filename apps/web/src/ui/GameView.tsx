@@ -1,15 +1,14 @@
 import type { Difficulty, GameSession } from '@sudoku/core';
 import { useState } from 'react';
-import type { Settings } from '../game/settings';
 import { useGame } from '../game/useGame';
 import { Board } from './Board';
 import { Dialog } from './Dialog';
 import { DIFFICULTY_NAMES, DifficultyPicker } from './DifficultyPicker';
 import { DigitPad } from './DigitPad';
 import styles from './GameView.module.css';
+import { Header } from './Header';
+import { HelpDialog } from './Help';
 import { HintMessage } from './HintMessage';
-import { HelpButton, HelpDialog } from './Help';
-import { SettingsButton, SettingsDialog } from './Settings';
 import { ShortcutsDialog } from './Shortcuts';
 import { Toolbar } from './Toolbar';
 import { useKeyboard } from './useKeyboard';
@@ -19,10 +18,10 @@ interface GameViewProps {
     game: { readonly session: GameSession; readonly difficulty?: Difficulty };
     saveFailed: boolean;
     onStart: (difficulty: Difficulty) => void;
-    settings: Settings;
-    onSettingsChange: (change: Partial<Settings>) => void;
+    autoNotes: boolean;
     onLoadBoard: () => void;
     onOpenLessons: () => void;
+    onOpenSettings: () => void;
     onCloseTestBoard: () => void;
     /** Whether a dialog from outside this view is open over it. */
     covered: boolean;
@@ -32,44 +31,38 @@ export function GameView({
     game: { difficulty, session },
     saveFailed,
     onStart,
-    settings,
-    onSettingsChange,
+    autoNotes,
     onLoadBoard,
     onOpenLessons,
+    onOpenSettings,
     onCloseTestBoard,
     covered,
 }: GameViewProps) {
-    const game = useGame(session, settings.autoNotes);
+    const game = useGame(session, autoNotes);
     const [choosing, setChoosing] = useState(false);
     const [winSeen, setWinSeen] = useState(false);
-    const [settingsOpen, setSettingsOpen] = useState(false);
     const [shortcutsOpen, setShortcutsOpen] = useState(false);
     const [helpOpen, setHelpOpen] = useState(false);
     const solved = game.status === 'solved';
     useKeyboard(game, {
-        enabled: !covered && !choosing && !settingsOpen && !helpOpen && !shortcutsOpen && !solved,
+        enabled: !covered && !choosing && !helpOpen && !shortcutsOpen && !solved,
         onShowShortcuts: () => setShortcutsOpen(true),
     });
 
     return (
         <main className={styles.layout}>
-            <header className={styles.header}>
-                <h1 className={styles.title}>Sudoku</h1>
-                <span>{difficulty ? DIFFICULTY_NAMES[difficulty] : 'Test board'}</span>
-                {difficulty ? (
-                    <button type="button" className={styles.new} onClick={() => setChoosing(true)}>
-                        New game
-                    </button>
-                ) : (
-                    <button type="button" className={styles.new} onClick={onCloseTestBoard}>
-                        Close
-                    </button>
-                )}
-                <div className={styles.icons}>
-                    <HelpButton onClick={() => setHelpOpen(true)} />
-                    <SettingsButton onClick={() => setSettingsOpen(true)} />
-                </div>
-            </header>
+            <Header
+                title="Sudoku"
+                subtitle={difficulty ? DIFFICULTY_NAMES[difficulty] : 'Test board'}
+                action={
+                    difficulty
+                        ? { label: 'New game', onClick: () => setChoosing(true) }
+                        : { label: 'Close', onClick: onCloseTestBoard }
+                }
+                onHelp={() => setHelpOpen(true)}
+                onSettings={onOpenSettings}
+                className={styles.header}
+            />
             <div className={styles.board}>
                 <Board game={game} />
             </div>
@@ -104,15 +97,17 @@ export function GameView({
                             : 'Choose a difficulty. This replaces your current game.'}
                     </p>
                     <DifficultyPicker onPick={onStart} />
+                    <button
+                        type="button"
+                        className={styles.loadBoard}
+                        onClick={() => {
+                            setChoosing(false);
+                            onLoadBoard();
+                        }}
+                    >
+                        Load a test board
+                    </button>
                 </Dialog>
-            )}
-            {settingsOpen && (
-                <SettingsDialog
-                    settings={settings}
-                    onChange={onSettingsChange}
-                    onLoadBoard={onLoadBoard}
-                    onClose={() => setSettingsOpen(false)}
-                />
             )}
             {helpOpen && (
                 <HelpDialog onOpenLessons={onOpenLessons} onClose={() => setHelpOpen(false)} />

@@ -29,7 +29,7 @@ The bundled puzzles in `packages/core/src/puzzles.ts` are generated. To rebuild 
 
 ### Test boards
 
-To open the app on a given board, add it to the address, or paste it into Settings > Load a test board:
+To open the app on a given board, add it to the address, or paste it into Load a test board from the start screen or New game:
 
 ```
 http://localhost:5173/sudoku/#board=53+4.7....6..195....98....6.8...6...34..8.3..17...2...6.6....28....419..5....8..79:214,914

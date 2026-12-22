@@ -6,6 +6,7 @@ import {
     type Lesson,
     type LessonLevel,
 } from '../game/lessons';
+import { Header } from './Header';
 import { LessonBoard } from './LessonBoard';
 import styles from './Lessons.module.css';
 
@@ -18,17 +19,17 @@ const LEVEL_NAMES: Record<LessonLevel, string> = {
 interface LessonListProps {
     onOpen: (lesson: Lesson) => void;
     onClose: () => void;
+    onOpenSettings: () => void;
 }
 
-export function LessonList({ onOpen, onClose }: LessonListProps) {
+export function LessonList({ onOpen, onClose, onOpenSettings }: LessonListProps) {
     return (
         <main className={styles.list}>
-            <header className={styles.header}>
-                <h1 className={styles.title}>Lessons</h1>
-                <button type="button" className={styles.link} onClick={onClose}>
-                    Close
-                </button>
-            </header>
+            <Header
+                title="Lessons"
+                action={{ label: 'Close', onClick: onClose }}
+                onSettings={onOpenSettings}
+            />
             <p className={styles.lead}>Each lesson walks through one technique on a real board.</p>
             {LESSON_LEVELS.map((level) => {
                 const lessons = LESSONS.filter((lesson) => lesson.level === level);
@@ -58,18 +59,21 @@ export function LessonList({ onOpen, onClose }: LessonListProps) {
 
 interface LessonViewProps {
     lesson: Lesson;
+    covered: boolean;
     onOpen: (lesson: Lesson) => void;
     onList: () => void;
+    onOpenSettings: () => void;
 }
 
 /** Previous and Next, or the arrow keys, step through the example one frame at a time. */
-export function LessonView({ lesson, onOpen, onList }: LessonViewProps) {
+export function LessonView({ lesson, covered, onOpen, onList, onOpenSettings }: LessonViewProps) {
     const { board, frames } = useMemo(() => walkThrough(lesson), [lesson]);
     const [index, setIndex] = useState(0);
     const last = frames.length - 1;
     const following = LESSONS[LESSONS.indexOf(lesson) + 1];
 
     useEffect(() => {
+        if (covered) return;
         const onKeyDown = (event: KeyboardEvent) => {
             if (event.altKey || event.ctrlKey || event.metaKey) return;
             if (event.key === 'ArrowRight') setIndex((current) => Math.min(current + 1, last));
@@ -79,17 +83,18 @@ export function LessonView({ lesson, onOpen, onList }: LessonViewProps) {
         };
         window.addEventListener('keydown', onKeyDown);
         return () => window.removeEventListener('keydown', onKeyDown);
-    }, [last]);
+    }, [covered, last]);
 
     return (
         <main className={styles.layout}>
-            <header className={styles.header}>
-                <h1 className={styles.title}>{lesson.title}</h1>
-                <span>{LEVEL_NAMES[lesson.level]}</span>
-                <button type="button" className={styles.link} onClick={onList}>
-                    All lessons
-                </button>
-            </header>
+            <Header
+                title={lesson.title}
+                subtitle={LEVEL_NAMES[lesson.level]}
+                hideSubtitleWhenNarrow
+                action={{ label: 'All lessons', onClick: onList }}
+                onSettings={onOpenSettings}
+                className={styles.header}
+            />
             <LessonBoard key={index} board={board} frame={frames[index]} />
             <div className={styles.controls}>
                 <p role="status" aria-label="Explanation" className={styles.text}>

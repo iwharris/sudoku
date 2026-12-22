@@ -24,8 +24,9 @@ function openAt(hash: string, entries = new Map<string, string>()) {
 }
 
 async function openLoader(user: UserEvent) {
-    await user.click(await screen.findByRole('button', { name: 'Settings' }));
-    await user.click(button('Load a test board'));
+    const newGame = screen.queryByRole('button', { name: 'New game' });
+    if (newGame) await user.click(newGame);
+    await user.click(await screen.findByRole('button', { name: 'Load a test board' }));
     return screen.getByRole('dialog', { name: 'Load a test board' });
 }
 
@@ -101,7 +102,7 @@ describe('a board in the address', () => {
     });
 });
 
-describe('loading a board from settings', () => {
+describe('loading a board from the start screen and New game', () => {
     it('shows the board and puts it in the address', async () => {
         const user = userEvent.setup();
         openAt('');
@@ -121,6 +122,7 @@ describe('loading a board from settings', () => {
         await user.keyboard('4');
         expect(getCell(1, 3)).toHaveTextContent('4');
 
+        await user.click(button('Close'));
         await load(user, PUZZLE);
 
         expect(shownValues()).toBe(PUZZLE);
@@ -140,15 +142,16 @@ describe('loading a board from settings', () => {
 
     it('leaves the board alone while typing in the dialog', async () => {
         const user = userEvent.setup();
-        openAt(`#board=${PUZZLE}`);
-        await screen.findByText('Test board');
-        await user.click(getCell(1, 3));
+        openAt('');
+        await user.click(await screen.findByRole('button', { name: 'Easy' }));
+        const initial = shownValues();
+        await user.click(getCell(1, 2));
 
         await user.type(within(await openLoader(user)).getByRole('textbox'), '4');
         expect(screen.getByRole('textbox')).toHaveValue('4');
         await user.click(button('Cancel'));
 
-        expect(shownValues()).toBe(PUZZLE);
+        expect(shownValues()).toBe(initial);
     });
 });
 

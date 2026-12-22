@@ -36,15 +36,13 @@ export function SettingsButton({ onClick }: { onClick: () => void }) {
 interface SettingsDialogProps {
     settings: Settings;
     onChange: (change: Partial<Settings>) => void;
-    onLoadBoard: () => void;
     onClose: () => void;
 }
 
 /** Each change applies at once, so there is only a Done button. */
-export function SettingsDialog({ settings, onChange, onLoadBoard, onClose }: SettingsDialogProps) {
+export function SettingsDialog({ settings, onChange, onClose }: SettingsDialogProps) {
     const name = useId();
     const autoNotesHint = useId();
-    const developer = useId();
     return (
         <Dialog title="Settings" closeLabel="Done" onClose={onClose}>
             <fieldset className={styles.setting}>
@@ -83,21 +81,6 @@ export function SettingsDialog({ settings, onChange, onLoadBoard, onClose }: Set
                     you turn this off.
                 </p>
             </div>
-            <section className={styles.setting} aria-labelledby={developer}>
-                <h3 id={developer} className={styles.legend}>
-                    Developer
-                </h3>
-                <button
-                    type="button"
-                    className={styles.action}
-                    onClick={() => {
-                        onClose();
-                        onLoadBoard();
-                    }}
-                >
-                    Load a test board
-                </button>
-            </section>
         </Dialog>
     );
 }
